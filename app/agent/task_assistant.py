@@ -1,59 +1,107 @@
+"""Task assistant agent: evaluates ONE task and returns a structured plan.
+
+Unlike the chat agent, it has no tools: it only analyzes the context it is
+given and answers with a `TaskAssistance` object.
+
+Context handling:
+- The static rules are in `TASK_ASSISTANT_PROMPT` (app/agent/prompts.py).
+- The task data is injected per run by the `task_context` dynamic
+  instructions below, from `AssistantDeps`.
+- `AssistantDeps` holds small snapshots with only the fields the model
+  needs, built by `app/services/task_assistant_service.py` from tasks that
+  were loaded filtered by the current user. No ids, emails, names or
+  password hashes ever reach this module.
 """
-Task Assistant Agent (AI evaluates a task and helps the user execute it)
-=========================================================================
-A SECOND agent, different from the chat agent in app/agent/agent.py.
-The chat agent *acts* (calls tools). This one *analyzes*: given one of the
-user's tasks, it evaluates it and returns a structured action plan.
 
-The main skill evaluated here is CONTEXT handling: deciding what
-information the LLM needs, fetching it safely and sending it in a
-clear, compact way.
+from dataclasses import dataclass, field
+from datetime import date
 
-You should implement here:
+from pydantic_ai import Agent, ModelRetry, RunContext
 
-1. `AssistantDeps` dataclass with the context the agent needs, e.g.:
-     - task: the task being analyzed (already loaded from the database)
-     - related_tasks: a SHORT list of the user's other open tasks that may
-       be relevant (e.g. same department) — limit it (e.g. max 5) and send
-       only the fields that help (title, priority, status). Explain your
-       choice in the README.
+from app.agent.prompts import TASK_ASSISTANT_PROMPT
+from app.config import settings
+from app.schemas.assistance import TaskAssistance
 
-2. `task_assistant` agent:
-     - model: settings.LLM_MODEL
-     - deps_type: AssistantDeps
-     - output_type: TaskAssistance (app/schemas/assistance.py) — the LLM
-       output is validated by Pydantic; if it is invalid, PydanticAI asks
-       the model to retry
-     - instructions: TASK_ASSISTANT_PROMPT (app/agent/prompts.py)
 
-3. Dynamic instructions that inject the context at run time:
+@dataclass(frozen=True)
+class TaskSnapshot:
+    """The task being evaluated, reduced to what helps the analysis."""
 
-       @task_assistant.instructions
-       def task_context(ctx: RunContext[AssistantDeps]) -> str:
-           return (
-               f"Task title: {ctx.deps.task.title}\n"
-               f"Description: {ctx.deps.task.description or 'not provided'}\n"
-               ...
-           )
+    title: str
+    description: str | None
+    status: str
+    priority: str
+    department: str
+    days_open: int
 
-Rules:
-- The task MUST be loaded from the database filtered by the current user
-  (never trust an id coming from the LLM or from another user).
-- Do not send unnecessary or sensitive data to the LLM (e.g. password
-  hashes, emails, other users' data, the whole task table).
-- If the task has little information (e.g. no description), the agent
-  should say so and return clarifying questions instead of inventing details.
 
-Usage (in app/services/task_assistant_service.py):
+@dataclass(frozen=True)
+class RelatedTaskSnapshot:
+    """Another open task of the same user/department (no description)."""
 
-    result = await task_assistant.run(
-        "Evaluate this task and help me execute it.",
-        deps=AssistantDeps(task=task, related_tasks=related),
-    )
-    result.output  # -> TaskAssistance
+    title: str
+    status: str
+    priority: str
 
-Docs:
-- https://ai.pydantic.dev/output/          (structured output)
-- https://ai.pydantic.dev/agents/#instructions
-- https://ai.pydantic.dev/dependencies/
-"""
+
+@dataclass
+class AssistantDeps:
+    """Per-run context of the task assistant."""
+
+    task: TaskSnapshot
+    related_tasks: list[RelatedTaskSnapshot] = field(default_factory=list)
+    today: date = field(default_factory=date.today)
+
+
+task_assistant = Agent(
+    settings.LLM_MODEL,
+    deps_type=AssistantDeps,
+    output_type=TaskAssistance,
+    instructions=TASK_ASSISTANT_PROMPT,
+    # Invalid structured output is sent back to the model to fix, up to 2x.
+    retries=2,
+    model_settings={"timeout": settings.LLM_TIMEOUT_SECONDS},
+    defer_model_check=True,
+    name="task_assistant",
+)
+
+
+@task_assistant.instructions
+def task_context(ctx: RunContext[AssistantDeps]) -> str:
+    """Render the run's context as compact text, separate from the fixed prompt."""
+    task = ctx.deps.task
+    lines = [
+        "## Context",
+        f"Today: {ctx.deps.today.isoformat()} ({ctx.deps.today:%A})",
+        "",
+        "### Task to evaluate",
+        f"- Title: {task.title}",
+        f"- Description: {task.description or '(not provided)'}",
+        f"- Status: {task.status}",
+        f"- Current priority: {task.priority}",
+        f"- Department: {task.department}",
+        f"- Open for: {task.days_open} day(s)",
+        "",
+        "### Other open tasks of this user in the same department",
+    ]
+    if ctx.deps.related_tasks:
+        lines += [
+            f"- [{related.priority} | {related.status}] {related.title}"
+            for related in ctx.deps.related_tasks
+        ]
+    else:
+        lines.append("(none)")
+    return "\n".join(lines)
+
+
+@task_assistant.output_validator
+def require_questions_when_missing_info(
+    ctx: RunContext[AssistantDeps], output: TaskAssistance
+) -> TaskAssistance:
+    """A task without description must come back with clarifying questions."""
+    if not ctx.deps.task.description and not output.clarifying_questions:
+        raise ModelRetry(
+            "The task has no description, so information is missing. "
+            "Add clarifying_questions asking the user for the missing details."
+        )
+    return output
