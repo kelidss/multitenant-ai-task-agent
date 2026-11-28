@@ -1,29 +1,52 @@
-"""
-Task Model (Core Business Entity)
-===================================
-This file defines the Task SQLAlchemy model.
+"""Task model: the core business entity. Every task belongs to one user."""
 
-Use app/models/user.py as a reference for the SQLAlchemy 2.0 typed style
-(`Mapped[...]` + `mapped_column(...)`).
+import uuid
+from datetime import datetime
 
-You should implement here:
-- Task class inheriting from Base, table name "tasks"
-- Fields:
-    id (UUID, primary key)
-    title (str, required)
-    description (str, optional)
-    status (enum: pending / in_progress / completed)  -> default "pending"
-    priority (enum: low / medium / high / urgent)     -> default "medium"
-    department (str)
-    user_id (UUID, FK to users.id)  -> the OWNER of the task
-    created_at (datetime), updated_at (datetime)
+from sqlalchemy import DateTime, Enum, ForeignKey, String, Text, func
+from sqlalchemy.orm import Mapped, mapped_column
 
-Every task belongs to exactly one user (`user_id`). A user must NEVER be able
-to read, update or delete a task owned by another user.
+from app.models.base import Base
+from app.schemas.task import TaskPriority, TaskStatus
 
-After creating the model, remember to:
-1. Import it in app/models/__init__.py (so Alembic can detect it)
-2. Generate and apply a migration:
-       alembic revision --autogenerate -m "create users and tasks tables"
-       alembic upgrade head
-"""
+
+def _enum_column(enum_cls: type, name: str) -> Enum:
+    """Store the enum *value* ("in_progress") as VARCHAR with a CHECK constraint.
+
+    `native_enum=False` avoids a Postgres ENUM type, so adding a new value
+    later does not require `ALTER TYPE` in a migration.
+    """
+    return Enum(
+        enum_cls,
+        name=name,
+        native_enum=False,
+        create_constraint=True,
+        length=20,
+        values_callable=lambda members: [member.value for member in members],
+    )
+
+
+class Task(Base):
+    """A to-do item owned by a single user."""
+
+    __tablename__ = "tasks"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    title: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[TaskStatus] = mapped_column(
+        _enum_column(TaskStatus, "task_status"), default=TaskStatus.PENDING
+    )
+    priority: Mapped[TaskPriority] = mapped_column(
+        _enum_column(TaskPriority, "task_priority"), default=TaskPriority.MEDIUM
+    )
+    department: Mapped[str] = mapped_column(String(100))
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
