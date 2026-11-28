@@ -3,15 +3,24 @@ Shared Dependencies (Dependency Injection)
 ==========================================
 FastAPI dependencies used across routes via `Depends(...)`.
 
-`get_db()` is already implemented. You must implement `get_current_user()`.
+Routes use the `Annotated` aliases below, e.g.:
+
+    async def list_tasks(current_user: CurrentUser, db: DbSession): ...
 """
 
 from collections.abc import AsyncGenerator
+from typing import Annotated
+from uuid import UUID
 
+import jwt
+from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import async_session_maker
+from app.core.security import decode_access_token
+from app.models.user import User
+from app.repositories import user_repository
 
 # Tells FastAPI/Swagger where the token comes from. Thanks to this, the
 # "Authorize" button in Swagger UI (/docs) works with your login endpoint.
@@ -24,18 +33,34 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
         yield session
 
 
-# TODO: implement get_current_user
-#
-# async def get_current_user(
-#     token: str = Depends(oauth2_scheme),
-#     db: AsyncSession = Depends(get_db),
-# ) -> User:
-#     1. Decode the token with `decode_access_token` (app/core/security.py)
-#     2. If the token is invalid/expired -> raise HTTPException(401)
-#     3. Load the user from the database using the `sub` claim (user id)
-#     4. If the user does not exist or is inactive -> raise HTTPException(401)
-#     5. Return the user
-#
-# Usage in a route:
-#     @router.get("/")
-#     async def list_tasks(current_user: User = Depends(get_current_user)): ...
+DbSession = Annotated[AsyncSession, Depends(get_db)]
+
+
+async def get_current_user(
+    token: Annotated[str, Depends(oauth2_scheme)],
+    db: DbSession,
+) -> User:
+    """Return the user authenticated by the Bearer token.
+
+    Raises 401 when the token is missing, invalid or expired, or when the
+    user no longer exists or is inactive.
+    """
+    credentials_error = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Could not validate credentials",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+    try:
+        payload = decode_access_token(token)
+        user_id = UUID(payload["sub"])
+    except (jwt.InvalidTokenError, KeyError, ValueError, TypeError):
+        raise credentials_error from None
+
+    user = await user_repository.get_by_id(db, user_id)
+    if user is None or not user.is_active:
+        raise credentials_error
+    return user
+
+
+CurrentUser = Annotated[User, Depends(get_current_user)]

@@ -1,10 +1,27 @@
-"""
-User Repository (Data Access Layer)
-=====================================
-You should implement here:
-- get_by_email(db, email) -> User | None
-- get_by_id(db, user_id) -> User | None
-- create(db, user: User) -> User
+"""Data access for the User model."""
 
-Used by the auth endpoints and by `get_current_user` (app/api/deps.py).
-"""
+from uuid import UUID
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.user import User
+
+
+async def get_by_email(db: AsyncSession, email: str) -> User | None:
+    """Return the user with the given (already normalized) email, if any."""
+    result = await db.execute(select(User).where(User.email == email))
+    return result.scalar_one_or_none()
+
+
+async def get_by_id(db: AsyncSession, user_id: UUID) -> User | None:
+    """Return the user with the given id, if any."""
+    return await db.get(User, user_id)
+
+
+async def create(db: AsyncSession, user: User) -> User:
+    """Persist a new user and return it with database defaults loaded."""
+    db.add(user)
+    await db.commit()
+    await db.refresh(user)
+    return user
