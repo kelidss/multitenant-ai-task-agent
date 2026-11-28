@@ -1,4 +1,4 @@
-"""Task CRUD endpoints.
+"""Task CRUD endpoints and the AI task assistant.
 
 Every route requires a Bearer token and only touches the current user's
 tasks. A task owned by someone else answers 404, as if it did not exist.
@@ -12,6 +12,7 @@ from fastapi import APIRouter, Query, Response, status
 
 from app.api.deps import CurrentUser, DbSession
 from app.models.task import Task
+from app.schemas.assistance import TaskAssistance
 from app.schemas.task import (
     TaskCreate,
     TaskListResponse,
@@ -20,7 +21,7 @@ from app.schemas.task import (
     TaskStatus,
     TaskUpdate,
 )
-from app.services import task_service
+from app.services import task_assistant_service, task_service
 
 router = APIRouter()
 
@@ -106,3 +107,27 @@ async def delete_task(
     """Delete one of the current user's tasks."""
     await task_service.delete_task(db, current_user.id, task_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/{task_id}/assist",
+    response_model=TaskAssistance,
+    summary="Ask the AI to evaluate a task and plan its execution",
+    responses={
+        **NOT_FOUND,
+        502: {"description": "The AI model returned an invalid response"},
+        503: {"description": "The AI provider is unavailable"},
+        504: {"description": "The AI provider timed out"},
+    },
+)
+async def assist_task(
+    task_id: UUID, current_user: CurrentUser, db: DbSession
+) -> TaskAssistance:
+    """The AI reviews one of your tasks and returns a structured plan:
+    summary, complexity, effort estimate, suggested priority (with the
+    reason), ordered steps, risks and clarifying questions.
+
+    Only this task and up to 5 of your other open tasks in the same
+    department (title, priority and status) are sent to the AI.
+    """
+    return await task_assistant_service.assist_task(db, current_user.id, task_id)
