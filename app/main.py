@@ -6,7 +6,12 @@ from fastapi.responses import JSONResponse
 
 from app.api.v1.router import router as api_v1_router
 from app.config import settings
-from app.core.exceptions import NotFoundError
+from app.core.exceptions import (
+    AIInvalidResponseError,
+    AIServiceError,
+    AIServiceTimeoutError,
+    NotFoundError,
+)
 from app.core.logging import setup_logging
 
 setup_logging()
@@ -35,6 +40,23 @@ async def not_found_handler(request: Request, exc: NotFoundError) -> JSONRespons
     """Convert domain "not found" errors (including other users' data) into 404."""
     return JSONResponse(
         status_code=status.HTTP_404_NOT_FOUND, content={"detail": exc.detail}
+    )
+
+
+_AI_ERROR_STATUS = {
+    AIServiceTimeoutError: status.HTTP_504_GATEWAY_TIMEOUT,
+    AIInvalidResponseError: status.HTTP_502_BAD_GATEWAY,
+    AIServiceError: status.HTTP_503_SERVICE_UNAVAILABLE,
+}
+
+
+@app.exception_handler(AIServiceError)
+async def ai_service_error_handler(
+    request: Request, exc: AIServiceError
+) -> JSONResponse:
+    """Return a controlled 502/503/504 when the LLM provider fails (never a 500)."""
+    return JSONResponse(
+        status_code=_AI_ERROR_STATUS[type(exc)], content={"detail": exc.detail}
     )
 
 
