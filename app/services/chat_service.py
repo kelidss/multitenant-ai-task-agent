@@ -4,44 +4,19 @@ import logging
 import time
 from uuid import UUID
 
-from pydantic_ai.exceptions import (
-    AgentRunError,
-    ModelAPIError,
-    ModelRequestTimeout,
-    ModelTimeoutError,
-    RunTimedOut,
-    UnexpectedModelBehavior,
-    UsageLimitExceeded,
-    UserError,
-)
 from pydantic_ai.usage import UsageLimits
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agent.agent import agent
 from app.agent.deps import AgentDeps
-from app.core.exceptions import (
-    AIInvalidResponseError,
-    AIServiceError,
-    AIServiceTimeoutError,
-)
 from app.schemas.chat import ChatResponse
 from app.schemas.task import TaskResponse
+from app.services.ai_errors import AGENT_ERRORS, to_domain_error
 
 logger = logging.getLogger(__name__)
 
 # Guards against a model stuck in a tool-calling loop (and against cost).
 USAGE_LIMITS = UsageLimits(request_limit=6, tool_calls_limit=5)
-
-
-def _to_domain_error(exc: Exception) -> AIServiceError:
-    """Translate PydanticAI errors into the app's AI errors (504/502/503)."""
-    if isinstance(exc, ModelTimeoutError | ModelRequestTimeout | RunTimedOut):
-        return AIServiceTimeoutError()
-    if isinstance(exc, UnexpectedModelBehavior | UsageLimitExceeded):
-        return AIInvalidResponseError()
-    # ModelAPIError: HTTP/connection/rate limit/auth errors from the provider.
-    # UserError: misconfiguration, e.g. a missing API key for LLM_MODEL.
-    return AIServiceError()
 
 
 async def chat(db: AsyncSession, user_id: UUID, message: str) -> ChatResponse:
@@ -55,8 +30,8 @@ async def chat(db: AsyncSession, user_id: UUID, message: str) -> ChatResponse:
 
     try:
         result = await agent.run(message, deps=deps, usage_limits=USAGE_LIMITS)
-    except (AgentRunError, ModelAPIError, UserError) as exc:
-        error = _to_domain_error(exc)
+    except AGENT_ERRORS as exc:
+        error = to_domain_error(exc)
         # The message text is not logged: it may contain personal data.
         logger.warning(
             "agent_call_failed",
