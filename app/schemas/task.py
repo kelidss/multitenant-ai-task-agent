@@ -6,6 +6,7 @@ extracted by the LLM goes through the same validation as an API request.
 
 from datetime import datetime
 from enum import StrEnum
+from typing import Annotated
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -28,13 +29,22 @@ class TaskPriority(StrEnum):
     URGENT = "urgent"
 
 
-TitleField = Field(min_length=3, max_length=200, description="Short task title")
-DescriptionField = Field(
-    default=None, max_length=5000, description="Details about what must be done"
-)
-DepartmentField = Field(
-    min_length=1, max_length=100, description="Department responsible, e.g. Comercial"
-)
+# Reusable field types: shared by the schemas below and by the AI agent tools,
+# so the JSON schema the LLM sees has the same limits as the API.
+Title = Annotated[
+    str, Field(min_length=3, max_length=200, description="Short task title")
+]
+Description = Annotated[
+    str, Field(max_length=5000, description="Details about what must be done")
+]
+Department = Annotated[
+    str,
+    Field(
+        min_length=1,
+        max_length=100,
+        description="Department responsible for the task, e.g. Comercial",
+    ),
+]
 
 
 class TaskCreate(BaseModel):
@@ -42,10 +52,10 @@ class TaskCreate(BaseModel):
 
     model_config = ConfigDict(str_strip_whitespace=True)
 
-    title: str = TitleField
-    description: str | None = DescriptionField
+    title: Title
+    description: Description | None = None
     priority: TaskPriority = TaskPriority.MEDIUM
-    department: str = DepartmentField
+    department: Department
 
     @field_validator("description")
     @classmethod
@@ -62,11 +72,11 @@ class TaskUpdate(BaseModel):
 
     model_config = ConfigDict(str_strip_whitespace=True)
 
-    title: str | None = Field(default=None, min_length=3, max_length=200)
-    description: str | None = DescriptionField
+    title: Title | None = None
+    description: Description | None = None
     status: TaskStatus | None = None
     priority: TaskPriority | None = None
-    department: str | None = Field(default=None, min_length=1, max_length=100)
+    department: Department | None = None
 
     @field_validator("title", "status", "priority", "department")
     @classmethod
