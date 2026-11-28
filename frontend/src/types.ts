@@ -24,6 +24,18 @@ export interface TaskCreate {
 
 export type TaskUpdate = Partial<TaskCreate & { status: TaskStatus }>
 
+export interface TaskListResponse {
+  items: Task[]
+  total: number
+  skip: number
+  limit: number
+}
+
+export interface TaskFilters {
+  status?: TaskStatus
+  priority?: TaskPriority
+}
+
 export interface ChatResponse {
   reply: string
   created_task: Task | null
