@@ -1,8 +1,11 @@
+import { useState } from 'react'
 import ChatPanel from '../components/ChatPanel'
 import TaskAssistantPanel from '../components/TaskAssistantPanel'
+import TaskFilterBar from '../components/TaskFilterBar'
 import TaskForm from '../components/TaskForm'
 import TaskList from '../components/TaskList'
-import type { Task } from '../types'
+import { useInvalidateTasks, useTasks } from '../hooks/useTasks'
+import type { Task, TaskFilters } from '../types'
 
 interface TasksPageProps {
   onLogout: () => void
@@ -11,37 +14,46 @@ interface TasksPageProps {
 /**
  * Main page: task list + creation form + AI chat.
  *
- * TODO:
- * - Load the user's tasks from the API when the page opens (listTasks)
- * - Keep the tasks in state and handle loading / error states
- * - Refresh (or update) the list when:
- *     * a task is created through the form
- *     * a task is updated/deleted in the list
- *     * the AI chat creates a task (ChatResponse.created_task)
- * - If the API returns 401 (expired token), log the user out
- * - Keep the task selected for AI help in state and show TaskAssistantPanel
+ * Server state (the task list) lives in React Query: creating, updating or
+ * deleting a task, or the chat creating one, invalidates the "tasks" queries
+ * and the list refetches. Only UI state (filters, selected task) is local.
  */
 export default function TasksPage({ onLogout }: TasksPageProps) {
-  const tasks: Task[] = []
-  const assistedTask: Task | null = null
+  const [filters, setFilters] = useState<TaskFilters>({})
+  const [assistedTask, setAssistedTask] = useState<Task | null>(null)
+  const tasksQuery = useTasks(filters)
+  const invalidateTasks = useInvalidateTasks()
 
   return (
     <main className="container">
       <header className="row between">
         <h1>Minhas tarefas</h1>
-        <button onClick={onLogout}>Sair</button>
+        <button className="secondary" onClick={onLogout}>
+          Sair
+        </button>
       </header>
 
       <div className="grid">
         <section className="stack">
-          <TaskForm onCreated={() => {}} />
-          <TaskList tasks={tasks} onChanged={() => {}} onAssist={() => {}} />
+          <TaskForm />
+          <TaskFilterBar filters={filters} onChange={setFilters} />
+          <TaskList
+            tasks={tasksQuery.data?.items ?? []}
+            total={tasksQuery.data?.total ?? 0}
+            isLoading={tasksQuery.isPending}
+            error={tasksQuery.error}
+            onRetry={() => tasksQuery.refetch()}
+            filtered={Boolean(filters.status || filters.priority)}
+            onAssist={setAssistedTask}
+          />
         </section>
 
-        <ChatPanel onTaskCreated={() => {}} />
+        <ChatPanel onTaskCreated={() => invalidateTasks()} />
       </div>
 
-      {assistedTask && <TaskAssistantPanel task={assistedTask} onClose={() => {}} />}
+      {assistedTask && (
+        <TaskAssistantPanel task={assistedTask} onClose={() => setAssistedTask(null)} />
+      )}
     </main>
   )
 }
