@@ -28,10 +28,12 @@ class Settings(BaseSettings):
     # Any model string supported by PydanticAI, e.g.:
     #   "test"                    -> fake model, no API key needed (great for dev/tests)
     #   "ollama:llama3.2"         -> local Ollama (requires OLLAMA_BASE_URL)
-    #   "google:gemini-3.8-flash" -> Gemini (requires GOOGLE_API_KEY, has a free tier)
+    #   "google:gemini-3.5-flash-lite" -> Gemini (requires GOOGLE_API_KEY, free tier)
     #   "openai:<model-name>"     -> OpenAI (requires OPENAI_API_KEY)
     # Provider API keys are read directly from the environment by PydanticAI.
     LLM_MODEL: str = "test"
+    # Max seconds to wait for each LLM request; on timeout the API answers 504.
+    LLM_TIMEOUT_SECONDS: float = 30
 
     @property
     def cors_origins_list(self) -> list[str]:
