@@ -1,0 +1,47 @@
+import { ApiError } from './api/client'
+import type { TaskAssistance, TaskPriority, TaskStatus } from './types'
+
+// Portuguese labels for the API's enum values.
+
+export const STATUS_LABELS: Record<TaskStatus, string> = {
+  pending: 'Pendente',
+  in_progress: 'Em andamento',
+  completed: 'Concluída',
+}
+
+export const PRIORITY_LABELS: Record<TaskPriority, string> = {
+  low: 'Baixa',
+  medium: 'Média',
+  high: 'Alta',
+  urgent: 'Urgente',
+}
+
+export const COMPLEXITY_LABELS: Record<TaskAssistance['complexity'], string> = {
+  low: 'Baixa',
+  medium: 'Média',
+  high: 'Alta',
+}
+
+/** Friendly message for an error thrown by the API client. */
+export function errorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    switch (error.status) {
+      case 401:
+        return 'Sua sessão expirou. Entre novamente.'
+      case 404:
+        return 'Tarefa não encontrada.'
+      case 422:
+        return `Dados inválidos: ${error.message}`
+      case 502:
+        return 'A IA respondeu de forma inesperada. Tente novamente.'
+      case 503:
+        return 'A IA está indisponível no momento. Tente novamente em instantes.'
+      case 504:
+        return 'A IA demorou demais para responder. Tente novamente.'
+      default:
+        return error.message
+    }
+  }
+  if (error instanceof TypeError) return 'Não foi possível conectar à API.'
+  return 'Erro inesperado.'
+}
