@@ -1,17 +1,105 @@
-"""
-Task Schemas
-=============
-Pydantic v2 models for task CRUD and for the AI agent tool validation.
+"""Pydantic v2 schemas for tasks.
 
-You should implement here:
-- TaskStatus and TaskPriority enums (reuse them in the SQLAlchemy model)
-- TaskCreate: title (str, 3-200 chars), description (str | None),
-  priority (TaskPriority, default medium), department (str)
-- TaskUpdate: all fields optional (for PATCH), including status
-- TaskResponse: all fields + id, status, created_at, updated_at
-  (`from_attributes=True`)
-- (Optional) TaskListResponse: items + pagination metadata (total, skip, limit)
-
-`TaskCreate` is also used by the AI agent tool: the data extracted by the
-LLM must pass through it before reaching the database.
+`TaskCreate` is shared by the REST API and the AI agent tool, so data
+extracted by the LLM goes through the same validation as an API request.
 """
+
+from datetime import datetime
+from enum import StrEnum
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+
+class TaskStatus(StrEnum):
+    """Lifecycle of a task."""
+
+    PENDING = "pending"
+    IN_PROGRESS = "in_progress"
+    COMPLETED = "completed"
+
+
+class TaskPriority(StrEnum):
+    """How urgent a task is."""
+
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+    URGENT = "urgent"
+
+
+TitleField = Field(min_length=3, max_length=200, description="Short task title")
+DescriptionField = Field(
+    default=None, max_length=5000, description="Details about what must be done"
+)
+DepartmentField = Field(
+    min_length=1, max_length=100, description="Department responsible, e.g. Comercial"
+)
+
+
+class TaskCreate(BaseModel):
+    """Payload to create a task (also used to validate the AI agent tool input)."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    title: str = TitleField
+    description: str | None = DescriptionField
+    priority: TaskPriority = TaskPriority.MEDIUM
+    department: str = DepartmentField
+
+    @field_validator("description")
+    @classmethod
+    def empty_description_to_none(cls, value: str | None) -> str | None:
+        return value or None
+
+
+class TaskUpdate(BaseModel):
+    """Partial update (PATCH): only the fields sent are changed.
+
+    `description` may be set to null to clear it; the other fields may be
+    omitted but not set to null.
+    """
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    title: str | None = Field(default=None, min_length=3, max_length=200)
+    description: str | None = DescriptionField
+    status: TaskStatus | None = None
+    priority: TaskPriority | None = None
+    department: str | None = Field(default=None, min_length=1, max_length=100)
+
+    @field_validator("title", "status", "priority", "department")
+    @classmethod
+    def not_null(cls, value: object) -> object:
+        if value is None:
+            raise ValueError("field cannot be null")
+        return value
+
+    @field_validator("description")
+    @classmethod
+    def empty_description_to_none(cls, value: str | None) -> str | None:
+        return value or None
+
+
+class TaskResponse(BaseModel):
+    """A task as returned by the API."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    title: str
+    description: str | None
+    status: TaskStatus
+    priority: TaskPriority
+    department: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class TaskListResponse(BaseModel):
+    """A page of tasks plus pagination metadata."""
+
+    items: list[TaskResponse]
+    total: int = Field(description="Total tasks matching the filters")
+    skip: int
+    limit: int
