@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.task import Task
@@ -65,6 +65,44 @@ async def count_by_user(
     subquery = _filtered_query(user_id, status, priority).subquery()
     result = await db.execute(select(func.count()).select_from(subquery))
     return result.scalar_one()
+
+
+# Most urgent first when ordering by priority.
+_PRIORITY_RANK = case(
+    {
+        TaskPriority.URGENT: 0,
+        TaskPriority.HIGH: 1,
+        TaskPriority.MEDIUM: 2,
+        TaskPriority.LOW: 3,
+    },
+    value=Task.priority,
+)
+
+
+async def list_open_in_department(
+    db: AsyncSession,
+    user_id: UUID,
+    department: str,
+    exclude_task_id: UUID,
+    limit: int = 5,
+) -> Sequence[Task]:
+    """Return the user's other NOT completed tasks of the same department.
+
+    Department matching ignores case. Most urgent first, then newest.
+    """
+    query = (
+        select(Task)
+        .where(
+            Task.user_id == user_id,
+            func.lower(Task.department) == department.lower(),
+            Task.status != TaskStatus.COMPLETED,
+            Task.id != exclude_task_id,
+        )
+        .order_by(_PRIORITY_RANK, Task.created_at.desc())
+        .limit(limit)
+    )
+    result = await db.execute(query)
+    return result.scalars().all()
 
 
 async def create(db: AsyncSession, task: Task) -> Task:
