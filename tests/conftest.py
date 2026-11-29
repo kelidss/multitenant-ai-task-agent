@@ -33,6 +33,10 @@ from app.models import Base, User
 
 TEST_PASSWORD = "password123"
 
+# Tests sign tokens with their own key (32+ bytes, as recommended for HS256),
+# so they do not depend on the JWT_SECRET_KEY of the developer's .env.
+settings.JWT_SECRET_KEY = "test-secret-key-with-at-least-32-bytes"
+
 
 def _test_database_url() -> str:
     """Return TEST_DATABASE_URL or the dev URL with a `_test` database name."""
