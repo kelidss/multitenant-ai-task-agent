@@ -45,43 +45,81 @@ export default function TaskAssistantPanel({ task, onClose }: TaskAssistantPanel
         aria-label={`Ajuda da IA: ${task.title}`}
         onClick={(event) => event.stopPropagation()}
       >
-        <header className="row between">
-          <h2>Ajuda da IA: {task.title}</h2>
-          <button className="secondary" onClick={onClose}>
-            Fechar
+        <header className="row between modal-header">
+          <div className="row">
+            <span className="avatar ai" aria-hidden="true">
+              ✨
+            </span>
+            <div>
+              <h2>Ajuda da IA</h2>
+              <p className="muted small">{task.title}</p>
+            </div>
+          </div>
+          <button className="ghost small" aria-label="Fechar" onClick={onClose}>
+            ✕
           </button>
         </header>
 
         {isFetching ? (
-          <p className="muted">A IA está analisando a tarefa... isso pode levar alguns segundos.</p>
+          <div className="stack" aria-busy="true">
+            <p className="muted small">
+              A IA está analisando a tarefa... isso pode levar alguns segundos.
+            </p>
+            <span className="skeleton" style={{ width: '90%' }} />
+            <span className="skeleton" style={{ width: '70%' }} />
+            <div className="stats">
+              {[0, 1, 2].map((index) => (
+                <span key={index} className="skeleton stat-skeleton" />
+              ))}
+            </div>
+            <span className="skeleton" style={{ width: '60%' }} />
+            <span className="skeleton" style={{ width: '75%' }} />
+          </div>
         ) : error ? (
           <div className="stack">
-            <p className="error" role="alert">
+            <p className="alert" role="alert">
               {errorMessage(error)}
             </p>
-            <button onClick={regenerate}>Tentar novamente</button>
+            <div className="row form-actions">
+              <button onClick={regenerate}>Tentar novamente</button>
+            </div>
           </div>
         ) : data ? (
           <>
             <p>{data.summary}</p>
 
-            <div className="row wrap">
-              <span className="badge">Complexidade: {COMPLEXITY_LABELS[data.complexity]}</span>
-              <span className="badge">Estimativa: {data.estimated_hours} h</span>
-              <span className={`badge priority-${data.suggested_priority}`}>
-                Prioridade sugerida: {PRIORITY_LABELS[data.suggested_priority]}
-              </span>
+            <div className="stats">
+              <div className="stat">
+                <span className="stat-label">Complexidade</span>
+                <strong>{COMPLEXITY_LABELS[data.complexity]}</strong>
+              </div>
+              <div className="stat">
+                <span className="stat-label">Estimativa</span>
+                <strong>{data.estimated_hours} h</strong>
+              </div>
+              <div className="stat">
+                <span className="stat-label">Prioridade sugerida</span>
+                <span className={`badge priority-${data.suggested_priority}`}>
+                  {PRIORITY_LABELS[data.suggested_priority]}
+                </span>
+              </div>
             </div>
-            <p className="small">
+
+            <p className="note small">
               <strong>
                 {data.suggested_priority === task.priority
-                  ? 'Prioridade atual mantida: '
-                  : `Atual: ${PRIORITY_LABELS[task.priority]}. `}
+                  ? 'Prioridade atual mantida. '
+                  : `Hoje está como ${PRIORITY_LABELS[task.priority]}. `}
               </strong>
               {data.priority_reason}
             </p>
 
-            <h3>Passos</h3>
+            <div className="row between">
+              <h3>Passos</h3>
+              <span className="muted small">
+                {doneSteps.size}/{data.steps.length} concluídos
+              </span>
+            </div>
             <ol className="steps">
               {data.steps.map((step, index) => (
                 <li key={index}>
@@ -90,8 +128,8 @@ export default function TaskAssistantPanel({ task, onClose }: TaskAssistantPanel
                       type="checkbox"
                       checked={doneSteps.has(index)}
                       onChange={() => toggleStep(index)}
-                    />{' '}
-                    {step}
+                    />
+                    <span>{step}</span>
                   </label>
                 </li>
               ))}
@@ -119,7 +157,7 @@ export default function TaskAssistantPanel({ task, onClose }: TaskAssistantPanel
               </>
             )}
 
-            <div className="row">
+            <div className="row form-actions">
               <button className="secondary" onClick={regenerate}>
                 Gerar novamente
               </button>
