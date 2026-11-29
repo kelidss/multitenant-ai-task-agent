@@ -31,34 +31,55 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
   }
 
   return (
-    <main className="container narrow">
-      <h1>Entrar</h1>
-      <form onSubmit={handleSubmit} className="stack">
-        <input
-          type="email"
-          placeholder="E-mail"
-          autoComplete="username"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-        />
-        <input
-          type="password"
-          placeholder="Senha"
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-        />
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-        <button type="submit" disabled={loading}>
-          {loading ? 'Entrando...' : 'Entrar'}
-        </button>
-      </form>
+    <main className="login">
+      <div className="login-box stack">
+        <div className="brand login-brand">
+          <span className="brand-logo" aria-hidden="true">
+            ✓
+          </span>
+          Tarefas
+        </div>
+
+        <form onSubmit={handleSubmit} className="card stack">
+          <div>
+            <h1>Entrar</h1>
+            <p className="muted small">Organize suas tarefas com a ajuda da IA.</p>
+          </div>
+
+          <label className="field">
+            E-mail
+            <input
+              type="email"
+              placeholder="voce@exemplo.com"
+              autoComplete="username"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </label>
+          <label className="field">
+            Senha
+            <input
+              type="password"
+              placeholder="Sua senha"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </label>
+
+          {error && (
+            <p className="alert" role="alert">
+              {error}
+            </p>
+          )}
+
+          <button type="submit" disabled={loading}>
+            {loading ? 'Entrando...' : 'Entrar'}
+          </button>
+        </form>
+      </div>
     </main>
   )
 }
