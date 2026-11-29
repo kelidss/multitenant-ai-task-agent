@@ -45,7 +45,7 @@ export default function Sidebar({
 
         <nav className="sidebar-section" aria-label="Menu">
           <button className="nav-item active" onClick={() => select(null)}>
-            <LayoutDashboard size={18} aria-hidden="true" /> Minhas tarefas
+            <LayoutDashboard size={16} aria-hidden="true" /> Minhas tarefas
           </button>
           <button
             className="nav-item"
@@ -54,7 +54,7 @@ export default function Sidebar({
               onClose()
             }}
           >
-            <Sparkles size={18} aria-hidden="true" /> Assistente IA
+            <Sparkles size={16} aria-hidden="true" /> Assistente IA
           </button>
         </nav>
 
