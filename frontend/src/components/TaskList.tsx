@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useDeleteTask, useUpdateTask } from '../hooks/useTasks'
+import { useToast } from '../hooks/useToast'
 import { errorMessage, formatDate, PRIORITY_LABELS, STATUS_LABELS } from '../labels'
 import type { Task, TaskStatus } from '../types'
 
@@ -28,11 +29,24 @@ export default function TaskList({
 }: TaskListProps) {
   const updateTask = useUpdateTask()
   const deleteTask = useDeleteTask()
-  const actionError = updateTask.error ?? deleteTask.error
+  const toast = useToast()
+
+  function handleStatusChange(task: Task, status: TaskStatus) {
+    updateTask.mutate(
+      { id: task.id, data: { status } },
+      {
+        onSuccess: () => toast.success(`Status alterado para "${STATUS_LABELS[status]}".`),
+        onError: (err) => toast.error(errorMessage(err)),
+      },
+    )
+  }
 
   function handleDelete(task: Task) {
     if (window.confirm(`Excluir a tarefa "${task.title}"?`)) {
-      deleteTask.mutate(task.id)
+      deleteTask.mutate(task.id, {
+        onSuccess: () => toast.success(`Tarefa "${task.title}" excluída.`),
+        onError: (err) => toast.error(errorMessage(err)),
+      })
     }
   }
 
@@ -44,12 +58,6 @@ export default function TaskList({
         </h2>
       </div>
       {toolbar}
-
-      {actionError && (
-        <p className="error" role="alert">
-          {errorMessage(actionError)}
-        </p>
-      )}
 
       {isLoading ? (
         <p className="muted">Carregando tarefas...</p>
@@ -91,12 +99,7 @@ export default function TaskList({
                     aria-label={`Status de ${task.title}`}
                     value={task.status}
                     disabled={updateTask.isPending}
-                    onChange={(e) =>
-                      updateTask.mutate({
-                        id: task.id,
-                        data: { status: e.target.value as TaskStatus },
-                      })
-                    }
+                    onChange={(e) => handleStatusChange(task, e.target.value as TaskStatus)}
                   >
                     {Object.entries(STATUS_LABELS).map(([value, label]) => (
                       <option key={value} value={value}>

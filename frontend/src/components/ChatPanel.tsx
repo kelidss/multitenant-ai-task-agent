@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { sendChatMessage } from '../api/chat'
+import { useToast } from '../hooks/useToast'
 import { errorMessage, PRIORITY_LABELS } from '../labels'
 import type { Task } from '../types'
 
@@ -21,6 +22,7 @@ export default function ChatPanel({ onTaskCreated }: ChatPanelProps) {
   const [input, setInput] = useState('')
   const nextId = useRef(0)
   const endRef = useRef<HTMLDivElement>(null)
+  const toast = useToast()
 
   function append(message: Omit<ChatMessage, 'id'>) {
     setMessages((current) => [...current, { ...message, id: nextId.current++ }])
@@ -34,7 +36,10 @@ export default function ChatPanel({ onTaskCreated }: ChatPanelProps) {
         text: response.reply,
         createdTask: response.created_task ?? undefined,
       })
-      if (response.created_task) onTaskCreated(response.created_task)
+      if (response.created_task) {
+        toast.success(`Tarefa "${response.created_task.title}" criada pelo assistente.`)
+        onTaskCreated(response.created_task)
+      }
     },
     onError: (error) => append({ role: 'error', text: errorMessage(error) }),
   })

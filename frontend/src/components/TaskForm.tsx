@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useCreateTask } from '../hooks/useTasks'
+import { useToast } from '../hooks/useToast'
 import { errorMessage, PRIORITY_LABELS } from '../labels'
 import type { TaskPriority } from '../types'
 
@@ -18,6 +19,7 @@ interface TaskFormProps {
 export default function TaskForm({ onClose }: TaskFormProps) {
   const [form, setForm] = useState(EMPTY_FORM)
   const createTask = useCreateTask()
+  const toast = useToast()
 
   function update<K extends keyof typeof form>(field: K, value: (typeof form)[K]) {
     setForm((current) => ({ ...current, [field]: value }))
@@ -27,7 +29,12 @@ export default function TaskForm({ onClose }: TaskFormProps) {
     event.preventDefault()
     createTask.mutate(
       { ...form, description: form.description.trim() || null },
-      { onSuccess: onClose },
+      {
+        onSuccess: (task) => {
+          toast.success(`Tarefa "${task.title}" criada.`)
+          onClose()
+        },
+      },
     )
   }
 
