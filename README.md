@@ -155,31 +155,61 @@ Responda com suas palavras, de forma curta e direta. Não existe resposta única
 
 Qual a diferença entre declarar uma rota com `async def` e com `def` no FastAPI? Em que situação usar `async def` pode **piorar** a performance?
 
-**Resposta:** _TODO_
+**Resposta:** Com `async def`, a rota é executada diretamente no event loop. A cada `await` (uma query no Postgres pelo `asyncpg` ou a chamada à LLM), o loop fica livre para atender outras requisições enquanto essa espera uma operação de I/O terminar. I/O é a entrada e saída de dados, quando o programa depende de algo externo como banco, rede ou disco e passa a maior parte do tempo esperando a resposta, sem usar CPU. Com `def`, o FastAPI executa a função em uma threadpool. Código bloqueante não trava o servidor nesse caso, mas cada requisição ocupa uma thread e o pool é limitado (40 por padrão).
+
+O `async def` piora a performance quando existe código bloqueante dentro da função sem `await`, por exemplo `time.sleep`, a biblioteca `requests`, um driver de banco síncrono ou processamento pesado de CPU. Como o event loop é um só, ele fica parado até esse código terminar e todas as outras requisições esperam junto. No projeto, o hash do bcrypt no login é um caso desse tipo, já que é processamento de CPU dentro de uma rota async. Com pouco acesso o impacto é pequeno, mas com muitas requisições o ideal seria executá-lo com `run_in_threadpool`.
 
 ### 2. Fluxo do agente
 
 Descreva, passo a passo, o que acontece desde o momento em que o usuário envia a mensagem no chat até a tarefa ser salva no banco. Onde entra a validação do Pydantic nesse fluxo?
 
-**Resposta:** _TODO_
+**Resposta:**
+
+1. O frontend envia `POST /v1/chat` com o JWT no header e `{ "message": "..." }` no corpo.
+
+2. O FastAPI valida o corpo com o `ChatRequest` (de 1 a 2000 caracteres, senão 422). Em paralelo, o `get_current_user` decodifica o token e carrega o usuário (401 se o token for inválido).
+
+3. O `chat_service` monta o `AgentDeps` com a sessão do banco e o `user_id` vindo do token e chama `agent.run`, com `UsageLimits` limitando requisições e chamadas de tool para evitar loops.
+
+4. O PydanticAI envia à LLM o prompt de sistema, a mensagem e o JSON schema das tools. Esse schema é gerado a partir dos type hints da função, que usam os mesmos tipos `Annotated` e enums da API, então a LLM já recebe os limites corretos.
+
+5. A LLM responde pedindo a chamada de `create_task` com os campos extraídos. Antes de executar a função, o PydanticAI valida esses argumentos contra a assinatura. Se algo vier errado, como uma prioridade inexistente, o erro volta para a LLM e ela tenta de novo.
+
+6. Dentro da tool, os dados passam pelo `TaskCreate`, uma validação explícita que também normaliza os campos (remove espaços, transforma descrição vazia em `None`). Um `ValidationError` aqui vira `ModelRetry` com a mensagem do erro, e a LLM corrige os argumentos.
+
+7. A tool chama o mesmo `task_service.create_task` usado pela rota REST, passando o `user_id` de `ctx.deps`, e o repository grava a tarefa no banco.
+
+8. O retorno da tool volta para a LLM, que escreve a resposta final. A API devolve um `ChatResponse` com `reply` e `created_task`, validado pelo `response_model`.
 
 ### 3. Contexto do assistente
 
 Quais informações você enviou à LLM no assistente de tarefas e o que decidiu deixar de fora? Como essa escolha afeta a qualidade da resposta, o custo (tokens) e a privacidade do usuário?
 
-**Resposta:** _TODO_
+**Resposta:** Enviei o título, a descrição, o status, a prioridade e o departamento da tarefa, há quantos dias ela está aberta e a data de hoje com o dia da semana (a data ajuda a IA a interpretar prazos citados na descrição). Junto vão até 5 outras tarefas não concluídas do mesmo usuário e departamento, ordenadas por prioridade, apenas com título, prioridade e status. Deixei de fora ids, nome e e-mail do usuário, tarefas de outros usuários, tarefas concluídas ou de outros departamentos e as descrições das tarefas relacionadas.
+
+Para a ``qualidade``, o objetivo foi mandar o necessário para avaliar a tarefa e a carga de trabalho do setor, que é o que permite dizer se a prioridade atual faz sentido. Com menos ruído o modelo se mantém no que importa. Quando a tarefa não tem descrição, o prompt pede perguntas de esclarecimento em vez de suposições, e um `output_validator` força um retry se a resposta vier sem elas. A limitação é que, sem as descrições das relacionadas, a IA não consegue identificar dependências entre tarefas.
+
+O ``custo`` fica previsível porque o contexto não cresce com o número de tarefas do usuário: são no máximo 5 relacionadas e sem descrição, então o volume de tokens é praticamente o mesmo para quem tem 10 ou 1000 tarefas.
+
+Quanto à privacidade, nenhum dado de identificação pessoal é enviado ao provedor da LLM, apenas o conteúdo das tarefas do próprio usuário, buscadas sempre com o filtro do usuário logado. Os logs também não registram o texto das tarefas nem das mensagens.
 
 ### 4. Segurança com IA
 
 Por que o `user_id` usado pela tool deve vir do contexto da requisição (`ctx.deps`) e não de um parâmetro preenchido pela LLM? O que poderia dar errado no segundo caso?
 
-**Resposta:** _TODO_
+**Resposta:** O `user_id` em `ctx.deps` vem do JWT, que foi validado pelo servidor, então ele é a única fonte confiável de quem está fazendo a requisição. A LLM não é uma fonte confiável para isso, porque ela segue o texto que recebe. Se o `user_id` fosse um parâmetro da tool, o usuário poderia simplesmente pedir "crie essa tarefa para o usuário 2" ou "liste as tarefas do usuário 5". Um prompt injection escondido na descrição de uma tarefa teria o mesmo efeito, e o modelo também pode alucinar um id sem ninguém pedir. O resultado seria ler ou criar tarefas em nome de outra pessoa, ou seja, uma falha de IDOR explorada através da IA. A regra de 404 da API não protegeria nada nesse cenário, já que a própria tool estaria informando ao service que o dono é outro usuário. Usando `ctx.deps`, o parâmetro nem existe no schema da tool, então a LLM não tem como alterá-lo e o isolamento não depende de o modelo seguir o prompt.
 
 ### 5. Próximos passos
 
 Se você tivesse mais uma semana, o que melhoraria ou adicionaria no projeto? Por quê?
 
-**Resposta:** _TODO_
+**Resposta:** A primeira coisa seria o histórico da conversa, salvando o `message_history` por usuário. Hoje cada mensagem do chat é tratada de forma isolada, então um pedido como "muda essa para urgente" logo depois de criar uma tarefa não funciona, e isso é algo que o usuário espera de um chat.
+
+Em seguida eu melhoraria a resiliência na integração com a LLM, com retry com backoff e um modelo reserva (`FallbackModel`) para quando o provedor responde 503. Isso aconteceu com frequência com o Gemini durante o desenvolvimento. Junto disso, trataria o caso em que a tarefa é criada e a LLM falha logo depois, que hoje retorna erro mesmo com a tarefa já salva.
+
+Também adicionaria cache da avaliação no backend, usando id e `updated_at` da tarefa como chave, para evitar gasto de tokens e espera quando a tarefa não mudou, e streaming na resposta do chat, já que alguns segundos sem retorno nenhum passam a impressão de que travou.
+
+Com o tempo que sobrasse: CI no GitHub Actions com ruff e pytest, testes no frontend, rate limit por usuário nas rotas de IA (que são as que geram custo), mover o bcrypt para a threadpool e melhorar o visual e a usabilidade do frontend.
 
 ## Como Executar
 
@@ -447,6 +477,6 @@ Quando a tarefa não tem descrição, o contexto diz `(not provided)`, o prompt 
 - [x] Testes automatizados (incluindo chat e assistente com `TestModel`)
 - [x] Logs estruturados
 - [x] Seed com credenciais documentadas
-- [ ] Questionário respondido
+- [x] Questionário respondido
 
 Boa sorte! 🚀
