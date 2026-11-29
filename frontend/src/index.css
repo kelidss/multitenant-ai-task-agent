@@ -327,8 +327,59 @@ button.small { padding: 0.35rem 0.7rem; font-size: 0.85rem; }
   height: calc(100vh - 6rem);
   display: flex;
   flex-direction: column;
+  gap: 0.9rem;
 }
-.chat-messages { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0.5rem; overflow-y: auto; }
+.chat-header { padding-bottom: 0.9rem; border-bottom: 1px solid var(--border); }
+.avatar.ai { background: var(--accent); color: var(--accent-text); }
+.chat-messages {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+}
+.chat-text { display: flex; flex-direction: column; gap: 0.35rem; white-space: normal; }
+.chat-text ul { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.2rem; }
+.chat-welcome { display: flex; flex-direction: column; gap: 0.6rem; }
+.suggestions { display: flex; flex-direction: column; gap: 0.4rem; }
+.suggestion {
+  text-align: left;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  font-weight: 400;
+  font-size: 0.88rem;
+}
+.suggestion:hover { background: var(--accent-soft); border-color: var(--accent); }
+.created-task {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  white-space: normal;
+}
+.created-task > .small:first-child { color: var(--success); font-weight: 600; }
+.created-task .row { gap: 0.5rem; }
+.typing { display: flex; gap: 0.3rem; padding: 0.75rem 0.9rem; }
+.typing span {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--text-muted);
+  animation: typing 1.2s infinite ease-in-out;
+}
+.typing span:nth-child(2) { animation-delay: 0.15s; }
+.typing span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes typing { 0%, 60%, 100% { opacity: 0.3; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .typing span { animation: none; } }
+.chat-input { display: flex; flex-direction: column; gap: 0.4rem; }
+.chat-input textarea { resize: none; }
 @media (max-width: 860px) {
   .chat { position: static; height: auto; }
   .chat-messages { max-height: 60vh; min-height: 12rem; }

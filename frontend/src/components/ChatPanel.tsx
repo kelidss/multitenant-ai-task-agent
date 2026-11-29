@@ -1,9 +1,10 @@
 import { useMutation } from '@tanstack/react-query'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { sendChatMessage } from '../api/chat'
 import { useToast } from '../hooks/useToast'
 import { errorMessage, PRIORITY_LABELS } from '../labels'
 import type { Task } from '../types'
+import ChatText from './ChatText'
 
 interface ChatPanelProps {
   onTaskCreated: (task: Task) => void
@@ -15,6 +16,12 @@ interface ChatMessage {
   text: string
   createdTask?: Task
 }
+
+const SUGGESTIONS = [
+  'Cadastre uma tarefa urgente chamada "Revisar relatório financeiro" para o Comercial',
+  'Quais são minhas tarefas urgentes?',
+  'O que está em andamento?',
+]
 
 /** Chat with the AI agent. When the agent creates a task, the list refreshes. */
 export default function ChatPanel({ onTaskCreated }: ChatPanelProps) {
@@ -48,54 +55,120 @@ export default function ChatPanel({ onTaskCreated }: ChatPanelProps) {
     endRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' })
   }, [messages, send.isPending])
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const message = input.trim()
+  function submit(text: string) {
+    const message = text.trim()
     if (!message || send.isPending) return
     append({ role: 'user', text: message })
     setInput('')
     send.mutate(message)
   }
 
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    submit(input)
+  }
+
+  // Enter sends, Shift+Enter breaks the line.
+  function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+      event.preventDefault()
+      submit(input)
+    }
+  }
+
   return (
-    <aside className="card stack chat">
-      <h2>Assistente IA</h2>
+    <aside className="card chat">
+      <header className="chat-header row between">
+        <div className="row">
+          <span className="avatar ai" aria-hidden="true">
+            ✨
+          </span>
+          <div>
+            <h2>Assistente IA</h2>
+            <p className="muted small">Cria e consulta suas tarefas</p>
+          </div>
+        </div>
+        {messages.length > 0 && (
+          <button
+            className="ghost small"
+            disabled={send.isPending}
+            onClick={() => setMessages([])}
+          >
+            Limpar
+          </button>
+        )}
+      </header>
 
       <div className="chat-messages" aria-live="polite">
         {messages.length === 0 && (
-          <p className="muted">
-            Ex.: “Cadastre uma tarefa urgente chamada ‘Revisar relatório financeiro’
-            para o departamento Comercial” ou “Quais são minhas tarefas urgentes?”
-          </p>
+          <div className="chat-welcome">
+            <p className="muted small">
+              Descreva a tarefa em linguagem natural ou pergunte sobre as suas tarefas.
+              Experimente:
+            </p>
+            <div className="suggestions">
+              {SUGGESTIONS.map((suggestion) => (
+                <button
+                  key={suggestion}
+                  className="suggestion"
+                  disabled={send.isPending}
+                  onClick={() => submit(suggestion)}
+                >
+                  {suggestion}
+                </button>
+              ))}
+            </div>
+          </div>
         )}
+
         {messages.map((message) => (
           <div key={message.id} className={`bubble ${message.role}`}>
-            <p>{message.text}</p>
+            {message.role === 'agent' ? (
+              <ChatText text={message.text} />
+            ) : (
+              <p>{message.text}</p>
+            )}
             {message.createdTask && (
-              <p className="small">
-                ✓ Tarefa criada: <strong>{message.createdTask.title}</strong> (
-                {PRIORITY_LABELS[message.createdTask.priority]},{' '}
-                {message.createdTask.department})
-              </p>
+              <div className="created-task">
+                <span className="small">✓ Tarefa criada</span>
+                <strong>{message.createdTask.title}</strong>
+                <span className="row wrap small">
+                  <span className={`badge priority-${message.createdTask.priority}`}>
+                    {PRIORITY_LABELS[message.createdTask.priority]}
+                  </span>
+                  <span className="muted">{message.createdTask.department}</span>
+                </span>
+              </div>
             )}
           </div>
         ))}
-        {send.isPending && <p className="muted">Pensando...</p>}
+
+        {send.isPending && (
+          <div className="bubble agent typing" aria-label="O assistente está digitando">
+            <span />
+            <span />
+            <span />
+          </div>
+        )}
         <div ref={endRef} />
       </div>
 
-      <form onSubmit={handleSubmit} className="row">
-        <input
-          className="grow"
-          placeholder="Escreva uma mensagem"
+      <form onSubmit={handleSubmit} className="chat-input">
+        <textarea
+          rows={2}
+          placeholder="Escreva uma mensagem..."
           aria-label="Mensagem para o assistente"
           value={input}
           maxLength={2000}
           onChange={(e) => setInput(e.target.value)}
+          onKeyDown={handleKeyDown}
         />
-        <button type="submit" disabled={send.isPending || !input.trim()}>
-          Enviar
-        </button>
+        <div className="row between">
+          <span className="muted small">Enter envia · Shift+Enter quebra linha</span>
+          <button type="submit" className="small" disabled={send.isPending || !input.trim()}>
+            Enviar
+          </button>
+        </div>
       </form>
     </aside>
   )
