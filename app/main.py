@@ -23,7 +23,7 @@ app = FastAPI(
     redoc_url="/redoc",
 )
 
-# TODO: add CORSMiddleware so the React frontend can call this API.
+# CORS: lets the React frontend (CORS_ORIGINS) call the API from the browser.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins_list,
