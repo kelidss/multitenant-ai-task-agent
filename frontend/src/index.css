@@ -286,6 +286,31 @@ button.small { padding: 0.35rem 0.7rem; font-size: 0.85rem; }
 .segmented button:hover { background: var(--surface); color: var(--text); }
 .segmented button.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
 
+/* Loading skeleton and empty states */
+.skeleton-task { border-left-color: var(--border-strong); gap: 0.55rem; }
+.skeleton {
+  display: block;
+  height: 0.8rem;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--surface-2) 25%, var(--border) 50%, var(--surface-2) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s infinite linear;
+}
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 2.5rem 1rem;
+  text-align: center;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+.empty-icon { font-size: 2rem; line-height: 1; }
+.empty-state button { margin-top: 0.4rem; }
+@media (prefers-reduced-motion: reduce) { .skeleton, .toast { animation: none; } }
+
 /* Chat: sticky column that fills the viewport height on desktop */
 .chat {
   align-self: start;

@@ -55,6 +55,8 @@ export default function TasksPage({ onLogout }: TasksPageProps) {
               onRetry={() => tasksQuery.refetch()}
               filtered={Boolean(filters.status || filters.priority)}
               onAssist={setAssistedTask}
+              onCreate={() => setShowForm(true)}
+              onClearFilters={() => setFilters({})}
             />
           </section>
 

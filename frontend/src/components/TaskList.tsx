@@ -12,6 +12,8 @@ interface TaskListProps {
   onRetry: () => void
   filtered: boolean
   onAssist: (task: Task) => void
+  onCreate: () => void
+  onClearFilters: () => void
   /** Rendered between the title and the list (the filters). */
   toolbar?: ReactNode
 }
@@ -25,6 +27,8 @@ export default function TaskList({
   onRetry,
   filtered,
   onAssist,
+  onCreate,
+  onClearFilters,
   toolbar,
 }: TaskListProps) {
   const updateTask = useUpdateTask()
@@ -60,20 +64,47 @@ export default function TaskList({
       {toolbar}
 
       {isLoading ? (
-        <p className="muted">Carregando tarefas...</p>
+        <ul className="task-list" aria-busy="true" aria-label="Carregando tarefas">
+          {[0, 1, 2].map((index) => (
+            <li key={index} className="task skeleton-task">
+              <span className="skeleton" style={{ width: '55%' }} />
+              <span className="skeleton" style={{ width: '80%' }} />
+              <span className="skeleton" style={{ width: '30%' }} />
+            </li>
+          ))}
+        </ul>
       ) : error ? (
-        <div className="stack">
-          <p className="error" role="alert">
-            Não foi possível carregar as tarefas. {errorMessage(error)}
-          </p>
+        <div className="empty-state" role="alert">
+          <span className="empty-icon" aria-hidden="true">
+            ⚠️
+          </span>
+          <strong>Não foi possível carregar as tarefas</strong>
+          <p className="muted small">{errorMessage(error)}</p>
           <button onClick={onRetry}>Tentar novamente</button>
         </div>
       ) : tasks.length === 0 ? (
-        <p className="muted">
-          {filtered
-            ? 'Nenhuma tarefa com esses filtros.'
-            : 'Você ainda não tem tarefas. Crie uma no formulário ou peça ao assistente.'}
-        </p>
+        filtered ? (
+          <div className="empty-state">
+            <span className="empty-icon" aria-hidden="true">
+              🔍
+            </span>
+            <strong>Nenhuma tarefa com esses filtros</strong>
+            <button className="secondary" onClick={onClearFilters}>
+              Limpar filtros
+            </button>
+          </div>
+        ) : (
+          <div className="empty-state">
+            <span className="empty-icon" aria-hidden="true">
+              📋
+            </span>
+            <strong>Você ainda não tem tarefas</strong>
+            <p className="muted small">
+              Crie a primeira pelo botão abaixo ou peça ao assistente no chat.
+            </p>
+            <button onClick={onCreate}>+ Nova tarefa</button>
+          </div>
+        )
       ) : (
         <ul className="task-list">
           {tasks.map((task) => (
