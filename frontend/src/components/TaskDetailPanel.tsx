@@ -5,6 +5,7 @@ import { useDeleteTask, useUpdateTask } from '../hooks/useTasks'
 import { useToast } from '../hooks/useToast'
 import { errorMessage, formatDateTime, PRIORITY_LABELS, STATUS_LABELS } from '../labels'
 import type { Task, TaskPriority, TaskStatus, TaskUpdate } from '../types'
+import { PriorityIcon } from './PriorityTag'
 import Sheet from './Sheet'
 import StatusIcon from './StatusIcon'
 
@@ -103,6 +104,7 @@ export default function TaskDetailPanel({ task, onClose, onAssist }: TaskDetailP
 
           <dt>Prioridade</dt>
           <dd>
+            <PriorityIcon priority={form.priority} />
             <select
               aria-label="Prioridade"
               value={form.priority}
