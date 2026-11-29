@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useDeleteTask, useUpdateTask } from '../hooks/useTasks'
 import { useToast } from '../hooks/useToast'
 import { errorMessage, formatDate, PRIORITY_LABELS, STATUS_LABELS } from '../labels'
@@ -45,13 +45,15 @@ export default function TaskList({
     )
   }
 
+  // Task waiting for the delete confirmation (shown inside its own card).
+  const [confirmingId, setConfirmingId] = useState<string | null>(null)
+
   function handleDelete(task: Task) {
-    if (window.confirm(`Excluir a tarefa "${task.title}"?`)) {
-      deleteTask.mutate(task.id, {
-        onSuccess: () => toast.success(`Tarefa "${task.title}" excluída.`),
-        onError: (err) => toast.error(errorMessage(err)),
-      })
-    }
+    deleteTask.mutate(task.id, {
+      onSuccess: () => toast.success(`Tarefa "${task.title}" excluída.`),
+      onError: (err) => toast.error(errorMessage(err)),
+      onSettled: () => setConfirmingId(null),
+    })
   }
 
   return (
@@ -124,31 +126,52 @@ export default function TaskList({
                 <span className="task-meta">
                   {task.department} · criada em {formatDate(task.created_at)}
                 </span>
-                <div className="row wrap">
-                  <select
-                    className="small"
-                    aria-label={`Status de ${task.title}`}
-                    value={task.status}
-                    disabled={updateTask.isPending}
-                    onChange={(e) => handleStatusChange(task, e.target.value as TaskStatus)}
-                  >
-                    {Object.entries(STATUS_LABELS).map(([value, label]) => (
-                      <option key={value} value={value}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                  <button className="secondary small" onClick={() => onAssist(task)}>
-                    ✨ Ajuda da IA
-                  </button>
-                  <button
-                    className="danger-ghost small"
-                    disabled={deleteTask.isPending}
-                    onClick={() => handleDelete(task)}
-                  >
-                    Excluir
-                  </button>
-                </div>
+                {confirmingId === task.id ? (
+                  <div className="row wrap confirm-delete" role="group">
+                    <span className="small">Excluir esta tarefa?</span>
+                    <button
+                      className="ghost small"
+                      disabled={deleteTask.isPending}
+                      onClick={() => setConfirmingId(null)}
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      className="danger small"
+                      disabled={deleteTask.isPending}
+                      onClick={() => handleDelete(task)}
+                    >
+                      {deleteTask.isPending ? 'Excluindo...' : 'Sim, excluir'}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="row wrap">
+                    <select
+                      className="small"
+                      aria-label={`Status de ${task.title}`}
+                      value={task.status}
+                      disabled={updateTask.isPending}
+                      onChange={(e) =>
+                        handleStatusChange(task, e.target.value as TaskStatus)
+                      }
+                    >
+                      {Object.entries(STATUS_LABELS).map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                    <button className="secondary small" onClick={() => onAssist(task)}>
+                      ✨ Ajuda da IA
+                    </button>
+                    <button
+                      className="danger-ghost small"
+                      onClick={() => setConfirmingId(task.id)}
+                    >
+                      Excluir
+                    </button>
+                  </div>
+                )}
               </div>
             </li>
           ))}

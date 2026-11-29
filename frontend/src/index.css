@@ -246,6 +246,14 @@ button.small { padding: 0.35rem 0.7rem; font-size: 0.85rem; }
 .task-title { font-weight: 600; }
 .task-description { color: var(--text-muted); font-size: 0.9rem; white-space: pre-wrap; }
 .task-meta { color: var(--text-muted); font-size: 0.82rem; }
+.confirm-delete {
+  gap: 0.5rem;
+  padding: 0.25rem 0.25rem 0.25rem 0.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-weight: 500;
+}
 
 /* Page layout */
 .page-title { align-items: flex-end; }
