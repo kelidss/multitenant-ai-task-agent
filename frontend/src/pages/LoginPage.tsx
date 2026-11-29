@@ -5,6 +5,9 @@ import { ApiError } from '../api/client'
 import LoginPreview from '../components/LoginPreview'
 import { errorMessage } from '../labels'
 
+// Account created by seed/seed_data.py, so reviewers can try the app quickly.
+const DEMO_ACCOUNT = { email: 'ana@example.com', password: 'password123' }
+
 interface LoginPageProps {
   onLogin: () => void
 }
@@ -15,12 +18,11 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  async function signIn(emailValue: string, passwordValue: string) {
     setError(null)
     setLoading(true)
     try {
-      await login(email, password)
+      await login(emailValue, passwordValue)
       onLogin()
     } catch (err) {
       setError(
@@ -30,6 +32,17 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
       )
       setLoading(false)
     }
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    signIn(email, password)
+  }
+
+  function signInWithDemo() {
+    setEmail(DEMO_ACCOUNT.email)
+    setPassword(DEMO_ACCOUNT.password)
+    signIn(DEMO_ACCOUNT.email, DEMO_ACCOUNT.password)
   }
 
   return (
@@ -80,6 +93,22 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
           <button type="submit" className="login-submit" disabled={loading}>
             {loading ? 'Entrando...' : 'Entrar'}
           </button>
+
+          <div className="divider">
+            <span>ou</span>
+          </div>
+
+          <button
+            type="button"
+            className="secondary"
+            disabled={loading}
+            onClick={signInWithDemo}
+          >
+            Entrar com a conta de demonstração
+          </button>
+          <p className="muted small demo-hint">
+            Usa a conta {DEMO_ACCOUNT.email}, criada pelo seed com tarefas de exemplo.
+          </p>
         </form>
 
         <p className="muted small">Desafio Técnico FullStack · FastAPI + PydanticAI + React</p>

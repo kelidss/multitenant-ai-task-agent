@@ -14,10 +14,17 @@ interface TaskDetailPanelProps {
   task: Task
   onClose: () => void
   onAssist: () => void
+  /** Existing departments, suggested while typing. */
+  departments?: string[]
 }
 
 /** Side panel with every field of a task, editable, plus delete and AI help. */
-export default function TaskDetailPanel({ task, onClose, onAssist }: TaskDetailPanelProps) {
+export default function TaskDetailPanel({
+  task,
+  onClose,
+  onAssist,
+  departments = [],
+}: TaskDetailPanelProps) {
   const [form, setForm] = useState({
     title: task.title,
     description: task.description ?? '',
@@ -76,7 +83,17 @@ export default function TaskDetailPanel({ task, onClose, onAssist }: TaskDetailP
         </button>
       </header>
 
-      <form className="sheet-body stack" onSubmit={handleSubmit}>
+      <form
+        className="sheet-body stack"
+        onSubmit={handleSubmit}
+        onKeyDown={(event) => {
+          // Ctrl+Enter (Cmd+Enter on Mac) saves from any field.
+          if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+            event.preventDefault()
+            event.currentTarget.requestSubmit()
+          }
+        }}
+      >
         <textarea
           className="title-input"
           aria-label="Título"
@@ -123,10 +140,17 @@ export default function TaskDetailPanel({ task, onClose, onAssist }: TaskDetailP
           <dd>
             <input
               aria-label="Departamento"
+              list="detail-departments"
+              autoComplete="off"
               value={form.department}
               onChange={(e) => update('department', e.target.value)}
               required
             />
+            <datalist id="detail-departments">
+              {departments.map((name) => (
+                <option key={name} value={name} />
+              ))}
+            </datalist>
           </dd>
 
           <dt>Criada em</dt>
@@ -188,7 +212,11 @@ export default function TaskDetailPanel({ task, onClose, onAssist }: TaskDetailP
                 <button type="button" className="secondary with-icon" onClick={onAssist}>
                   <AiMark size="xs" /> Analisar com IA
                 </button>
-                <button type="submit" disabled={!dirty || updateTask.isPending}>
+                <button
+                  type="submit"
+                  title="Salvar (Ctrl+Enter)"
+                  disabled={!dirty || updateTask.isPending}
+                >
                   {updateTask.isPending ? 'Salvando...' : 'Salvar'}
                 </button>
               </div>

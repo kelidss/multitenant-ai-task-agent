@@ -63,6 +63,7 @@ export default function TasksPage({ onLogout }: TasksPageProps) {
 
   const allTasks = useMemo(() => tasksQuery.data?.items ?? [], [tasksQuery.data])
   const departments = useMemo(() => countDepartments(allTasks), [allTasks])
+  const departmentNames = useMemo(() => departments.map((item) => item.name), [departments])
   const tasks = useMemo(() => {
     const term = search.trim().toLowerCase()
     return allTasks.filter(
@@ -199,13 +200,18 @@ export default function TasksPage({ onLogout }: TasksPageProps) {
       />
 
       {showForm && (
-        <TaskForm onClose={() => setShowForm(false)} defaultDepartment={department ?? ''} />
+        <TaskForm
+          onClose={() => setShowForm(false)}
+          defaultDepartment={department ?? ''}
+          departments={departmentNames}
+        />
       )}
 
       {openedTask && opened?.mode === 'details' && (
         <TaskDetailPanel
           key={openedTask.id}
           task={openedTask}
+          departments={departmentNames}
           onClose={closeTask}
           onAssist={() => openTask(openedTask, 'assist')}
         />

@@ -1,6 +1,5 @@
 import { Menu, Plus, Search } from 'lucide-react'
-import { useMe } from '../hooks/useMe'
-import { initials } from '../labels'
+import { useEffect, useRef } from 'react'
 import AiMark from './AiMark'
 
 interface TopbarProps {
@@ -11,7 +10,7 @@ interface TopbarProps {
   onAddTask: () => void
 }
 
-/** Top bar: search, AI assistant, new task and the user avatar. */
+/** Top bar: search (shortcut "/"), AI assistant and new task. */
 export default function Topbar({
   search,
   onSearch,
@@ -19,7 +18,21 @@ export default function Topbar({
   onOpenChat,
   onAddTask,
 }: TopbarProps) {
-  const { data: user } = useMe()
+  const searchRef = useRef<HTMLInputElement>(null)
+
+  // "/" focuses the search from anywhere, unless the user is already typing.
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      const target = event.target instanceof Element ? event.target : null
+      const typing = target?.closest('input, textarea, select, [contenteditable="true"]')
+      if (event.key === '/' && !typing) {
+        event.preventDefault()
+        searchRef.current?.focus()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
 
   return (
     <header className="topbar">
@@ -30,12 +43,25 @@ export default function Topbar({
       <label className="search">
         <Search size={16} aria-hidden="true" />
         <input
+          ref={searchRef}
           type="search"
           placeholder="Buscar tarefas..."
           aria-label="Buscar tarefas pelo título"
+          aria-keyshortcuts="/"
           value={search}
           onChange={(e) => onSearch(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              onSearch('')
+              e.currentTarget.blur()
+            }
+          }}
         />
+        {!search && (
+          <kbd className="hide-mobile" aria-hidden="true">
+            /
+          </kbd>
+        )}
       </label>
 
       <div className="row topbar-actions">
@@ -47,11 +73,6 @@ export default function Topbar({
           <Plus size={16} aria-hidden="true" />
           <span className="hide-mobile">Adicionar tarefa</span>
         </button>
-        {user && (
-          <span className="avatar" title={user.full_name} aria-hidden="true">
-            {initials(user.full_name)}
-          </span>
-        )}
       </div>
     </header>
   )

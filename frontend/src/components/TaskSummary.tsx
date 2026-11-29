@@ -1,3 +1,4 @@
+import { ListTodo } from 'lucide-react'
 import type { Task } from '../types'
 import { PriorityIcon } from './PriorityTag'
 import StatusIcon from './StatusIcon'
@@ -15,7 +16,9 @@ export default function TaskSummary({ tasks }: { tasks: Task[] }) {
   return (
     <section className="summary" aria-label="Resumo das tarefas">
       <div className="summary-item">
-        <span className="summary-label">Total</span>
+        <span className="summary-label">
+          <ListTodo size={14} aria-hidden="true" /> Total
+        </span>
         <strong className="summary-value">{total}</strong>
         <span className="summary-hint">tarefas no filtro atual</span>
       </div>

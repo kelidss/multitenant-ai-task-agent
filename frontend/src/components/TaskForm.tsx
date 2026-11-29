@@ -16,10 +16,16 @@ interface TaskFormProps {
   onClose: () => void
   /** Pre-filled department (the one selected in the sidebar). */
   defaultDepartment?: string
+  /** Existing departments, suggested while typing (avoids "TI" vs "T.I"). */
+  departments?: string[]
 }
 
 /** Form to create a task. The list refreshes through query invalidation. */
-export default function TaskForm({ onClose, defaultDepartment = '' }: TaskFormProps) {
+export default function TaskForm({
+  onClose,
+  defaultDepartment = '',
+  departments = [],
+}: TaskFormProps) {
   const [form, setForm] = useState({ ...EMPTY_FORM, department: defaultDepartment })
   const createTask = useCreateTask()
   const toast = useToast()
@@ -72,10 +78,17 @@ export default function TaskForm({ onClose, defaultDepartment = '' }: TaskFormPr
               Departamento
               <input
                 placeholder="Ex.: Comercial"
+                list="new-task-departments"
+                autoComplete="off"
                 value={form.department}
                 onChange={(e) => update('department', e.target.value)}
                 required
               />
+              <datalist id="new-task-departments">
+                {departments.map((name) => (
+                  <option key={name} value={name} />
+                ))}
+              </datalist>
             </label>
             <label className="field">
               Prioridade
