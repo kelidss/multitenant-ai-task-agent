@@ -279,17 +279,174 @@ seed/                        # TODO: dados iniciais
    - as decisões que você tomou e o que ficou de fora (se for o caso).
 3. Envie o link do repositório.
 
+## Solução
+
+Gerenciador de tarefas multiusuário com dois agentes de IA (PydanticAI): um **chat** que cadastra e lista tarefas a partir de linguagem natural, e um **assistente** que avalia uma tarefa e devolve um plano de execução estruturado.
+
+### Como rodar
+
+```bash
+cp .env.example .env
+docker compose up --build # as migrations rodam sozinhas ao subir a API
+docker compose exec api python -m seed.seed_data # usuários e tarefas de exemplo
+```
+
+Frontend em http://localhost:5173 
+Swagger em http://localhost:8000/docs
+
+Com `LLM_MODEL=test` tudo funciona sem chave (o modelo falso chama as tools com dados fictícios). Para respostas reais, usei o Gemini (plano gratuito):
+
+```env
+LLM_MODEL=google:gemini-3.5-flash-lite
+GOOGLE_API_KEY=chave 
+# https://aistudio.google.com/apikey
+```
+
+> Escolhi o `gemini-3.5-flash-lite` porque, nos testes, os modelos `flash` estavam recusando chamadas por alta demanda no plano gratuito. Qualquer modelo suportado pelo PydanticAI funciona trocando só o `LLM_MODEL`.
+
+Testes e lint:
+
+```bash
+docker compose exec api pytest -v   
+docker compose exec api ruff check .
+```
+
+### Credenciais do seed
+
+| E-mail | Senha | Tarefas |
+|---|---|---|
+| `ana@example.com` | `password123` | 6 (Financeiro e Comercial) |
+| `bruno@example.com` | `password123` | 5 (Comercial e TI) |
+
+O seed é idempotente (só cria o que falta, nunca apaga) e foi pensado para a demo: todos os status e prioridades aparecem, a Ana tem várias tarefas abertas no Financeiro (o assistente recebe tarefas relacionadas), *"Atualizar planilha de orçamento 2027"* não tem descrição (a IA faz perguntas) e o Bruno tem uma tarefa parecida com a da Ana, para mostrar que nada vaza entre usuários.
+
+### Arquitetura
+
+```mermaid
+flowchart LR
+    FE["Frontend React<br/>(React Query)"] -->|"HTTP + JWT"| R1 & R2 & R3
+
+    subgraph API["app/api · rotas finas"]
+        R1["/v1/auth"]
+        R2["/v1/tasks"]
+        R3["/v1/chat"]
+    end
+
+    subgraph SVC["app/services · regras de negócio"]
+        AS["auth_service"]
+        TS["task_service"]
+        CS["chat_service"]
+        TAS["task_assistant_service"]
+    end
+
+    subgraph AG["app/agent · PydanticAI"]
+        CA["Agente do chat<br/>tools: create_task, list_tasks"]
+        TA["Assistente de tarefas<br/>saída: TaskAssistance"]
+    end
+
+    subgraph REPO["app/repositories · sempre filtra por user_id"]
+        UR["user_repository"]
+        TR["task_repository"]
+    end
+
+    R1 --> AS --> UR
+    R2 -->|CRUD| TS --> TR
+    R2 -->|"/assist"| TAS
+    R3 --> CS --> CA
+    CA -->|"tools usam o mesmo service da API"| TS
+    TAS -->|"tarefa + até 5 relacionadas"| TR
+    TAS --> TA
+    CA -->|"prompt + mensagem"| LLM[("LLM<br/>Gemini ou test")]
+    TA -->|"prompt + contexto mínimo"| LLM
+    UR --> DB[("PostgreSQL")]
+    TR --> DB
+```
+
+O `user_id` vem sempre do JWT (`get_current_user`) e desce até o repository; a LLM nunca escolhe de quem são os dados.
+
+- **`app/api`**: rotas finas, `Depends` com aliases `Annotated` (`CurrentUser`, `DbSession`), `response_model`, `summary` e docstrings para o Swagger.
+- **`app/services`**: regras de negócio. Lançam erros de domínio (`TaskNotFoundError`, `AIServiceError`...) que *exception handlers* em `main.py` convertem em HTTP; os services não conhecem HTTP.
+- **`app/repositories`**: só acesso a dados. Toda query de tarefa filtra por `user_id`.
+- **`app/agent`**: os dois agentes, as tools, os prompts e as dependências de runtime.
+
+### Decisões
+
+**Autenticação e segurança**
+- Login no formato OAuth2 (`username` = e-mail), para o botão *Authorize* do Swagger funcionar.
+- E-mail normalizado no cadastro e no login.
+- O login devolve o mesmo erro para e-mail inexistente, senha errada e usuário inativo, para não revelar quais e-mails existem.
+- Tarefa de outro usuário responde **404** (e não 403), para não revelar que ela existe. O isolamento fica no repository, então vale para a API e para os agentes.
+
+**Dados**
+- `status` e `priority` são `VARCHAR` com `CHECK` no banco (`Enum(native_enum=False)`): os mesmos enums Python dos schemas, sem o problema de `ALTER TYPE` do enum nativo do Postgres ao adicionar valores.
+- `department` é texto livre (1–100 caracteres), para aceitar qualquer departamento que a IA extrair.
+- `PATCH` altera só os campos enviados (`exclude_unset`); `description: null` limpa a descrição, os outros campos não aceitam `null`.
+- Listagem paginada (`{items, total, skip, limit}`) com filtros `status` e `priority`.
+- Os limites de título, descrição e departamento são tipos `Annotated` reutilizados pela API **e** pelas tools do agente, então a LLM recebe no JSON schema os mesmos limites da API.
+
+**Agente do chat (`app/agent/agent.py`, `tools.py`)**
+- `create_task_tool` recebe os campos extraídos e valida **explicitamente** com `TaskCreate`. Se a validação falhar, devolve `ModelRetry` com o erro, e a LLM corrige os argumentos.
+- `list_tasks_tool` (diferencial) envia à LLM só título, status, prioridade e departamento.
+- `user_id` e sessão do banco vêm de `ctx.deps` (do JWT), nunca de argumentos preenchidos pela LLM.
+- Limites por mensagem (`UsageLimits`: 6 requisições, 5 chamadas de tool) contra loops e custo.
+- `defer_model_check=True`: chave faltando não derruba a API na inicialização, vira erro controlado.
+
+**Falhas da LLM** (`app/services/ai_errors.py`, compartilhado pelos dois agentes)
+
+| Situação | HTTP |
+|---|---|
+| Provedor fora, rate limit, chave inválida ou ausente | 503 |
+| Resposta inválida da LLM ou retries esgotados | 502 |
+| Timeout (`LLM_TIMEOUT_SECONDS`, padrão 30 s) | 504 |
+
+O detalhe técnico vai só para o log; o cliente recebe uma mensagem genérica.
+
+**Prompts em inglês**: o desafio pede código em inglês e o prompt é código. Além disso, os modelos costumam seguir regras escritas em inglês com mais consistência, principalmente os menores. O idioma da **resposta** é controlado à parte (o idioma do usuário no chat, o da tarefa no assistente), e os exemplos de mapeamento ficaram em português ("urgente" → `urgent`, "para o Comercial" → `Comercial`).
+
+**Logs** em JSON (formatter próprio, sem dependência). Eventos: `user_registered`, `login_succeeded/failed`, `task_created/updated/deleted`, `agent_tool_called`, `agent_call_succeeded/failed` (com duração, tokens e erro mapeado). O texto das mensagens e das tarefas **não** é logado, porque pode conter dados pessoais.
+
+**Testes**: banco separado (`desafio_test`, criado automaticamente), uma transação por teste com rollback no final (`join_transaction_mode="create_savepoint"`). Os agentes são testados com `TestModel` (fluxo genérico) e `FunctionModel` (cenário exato do enunciado, retry após argumentos inválidos, falhas 502/503/504 e inspeção do contexto enviado).
+
+**Frontend**: React Query para o estado do servidor. Criar, editar, excluir ou o chat criar uma tarefa invalida a chave `['tasks']` e a lista recarrega. A avaliação da IA usa como chave o `updated_at` da tarefa: reabrir o painel de uma tarefa que não mudou não chama a LLM de novo. Qualquer 401 faz logout num ponto só, e o cache é limpo no logout.
+
+### 🧠 Contexto enviado à LLM no assistente de tarefas
+
+Montado em `app/services/task_assistant_service.py` e injetado por instruções dinâmicas (`@task_assistant.instructions`), separado do prompt fixo (`TASK_ASSISTANT_PROMPT`).
+
+| Enviado | Por quê |
+|---|---|
+| Título, descrição, status, prioridade atual e departamento da tarefa | É o que a IA precisa avaliar |
+| Há quantos dias a tarefa está aberta e a data de hoje (com dia da semana) | Ajuda a julgar urgência e prazos citados na descrição |
+| Até **5** outras tarefas **não concluídas** do **mesmo usuário e departamento**, só com título, prioridade e status (mais urgentes primeiro) | Permite dizer se a prioridade faz sentido diante da carga de trabalho do setor |
+
+| Deixado de fora | Por quê |
+|---|---|
+| Ids, nome, e-mail e hash de senha do usuário | Não ajudam na análise e são dados sensíveis |
+| Tarefas de outros usuários | Isolamento: a tarefa é buscada filtrando pelo usuário logado (outra = 404, e a LLM nem é chamada) |
+| Tarefas concluídas e de outros departamentos | Pouco relevantes; só aumentariam tokens e ruído |
+| Descrições das tarefas relacionadas | Título e prioridade bastam para comparar; descrição multiplicaria os tokens e exporia mais dados |
+
+Quando a tarefa não tem descrição, o contexto diz `(not provided)`, o prompt manda fazer perguntas em vez de inventar, e um `@output_validator` **garante** isso: se a resposta vier sem `clarifying_questions`, o PydanticAI pede um retry ao modelo. O prompt também manda tratar o conteúdo das tarefas como dado, não como instrução (proteção básica contra *prompt injection*). Os testes verificam o que entra e o que não entra no contexto.
+
+### O que ficou de fora e limitações conhecidas
+
+- **Diferenciais não feitos**: cache persistente da avaliação no backend, histórico de conversa (`message_history`), `BackgroundTasks` para auditoria, Redis, testes do frontend e CI. Feitos: tool `list_tasks`, filtros e paginação, React Query.
+- Se a LLM criar a tarefa e falhar logo depois, a tarefa fica salva, mas a resposta é 50x. Uma solução seria registrar a falha e devolver a tarefa criada junto com o erro.
+- O frontend carrega até 100 tarefas (sem controles de paginação na tela).
+- O `JWT_SECRET_KEY` de exemplo tem menos de 32 bytes (o PyJWT avisa nos testes); em produção ele deve vir de um segredo forte.
+- As poucas linhas que o Alembic imprime na subida saem em texto, não em JSON.
+
 ### Checklist
 
-- [ ] Autenticação JWT (register, login, me)
-- [ ] CRUD de tarefas com isolamento por usuário
-- [ ] Migration Alembic
-- [ ] Agente PydanticAI com a tool `create_task`
-- [ ] Assistente de tarefas com saída estruturada e contexto explicado no README
-- [ ] Frontend: login, lista, criação, ações, chat e ajuda da IA
-- [ ] Testes automatizados (incluindo chat e assistente com `TestModel`)
-- [ ] Logs estruturados
-- [ ] Seed com credenciais documentadas
+- [x] Autenticação JWT (register, login, me)
+- [x] CRUD de tarefas com isolamento por usuário
+- [x] Migration Alembic
+- [x] Agente PydanticAI com a tool `create_task`
+- [x] Assistente de tarefas com saída estruturada e contexto explicado no README
+- [x] Frontend: login, lista, criação, ações, chat e ajuda da IA
+- [x] Testes automatizados (incluindo chat e assistente com `TestModel`)
+- [x] Logs estruturados
+- [x] Seed com credenciais documentadas
 - [ ] Questionário respondido
 
 Boa sorte! 🚀
