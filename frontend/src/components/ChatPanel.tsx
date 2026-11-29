@@ -3,9 +3,10 @@ import { CircleCheck, Sparkles, X } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { sendChatMessage } from '../api/chat'
 import { useToast } from '../hooks/useToast'
-import { errorMessage, PRIORITY_LABELS } from '../labels'
+import { errorMessage } from '../labels'
 import type { Task } from '../types'
 import ChatText from './ChatText'
+import PriorityTag from './PriorityTag'
 
 interface ChatPanelProps {
   open: boolean
@@ -166,9 +167,7 @@ export default function ChatPanel({ open, onClose, onTaskCreated }: ChatPanelPro
                   </span>
                   <strong>{message.createdTask.title}</strong>
                   <span className="row wrap small">
-                    <span className={`badge priority-${message.createdTask.priority}`}>
-                      {PRIORITY_LABELS[message.createdTask.priority]}
-                    </span>
+                    <PriorityTag priority={message.createdTask.priority} />
                     <span className="muted">{message.createdTask.department}</span>
                   </span>
                 </div>

@@ -1,9 +1,10 @@
 import { Calendar, Ellipsis, Sparkles, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { departmentColor } from '../departments'
-import { formatDate, PRIORITY_LABELS, STATUS_LABELS } from '../labels'
+import { formatDate, STATUS_LABELS } from '../labels'
 import type { Task, TaskStatus } from '../types'
 import StatusIcon from './StatusIcon'
+import PriorityTag from './PriorityTag'
 
 interface TaskCardProps {
   task: Task
@@ -58,7 +59,7 @@ export default function TaskCard({ task, deleting, onAssist, onMove, onDelete }:
       onDragEnd={() => setDragging(false)}
     >
       <div className="row between">
-        <span className={`badge priority-${task.priority}`}>{PRIORITY_LABELS[task.priority]}</span>
+        <PriorityTag priority={task.priority} />
 
         <div className="card-menu" ref={menuRef}>
           <button

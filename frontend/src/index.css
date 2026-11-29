@@ -329,6 +329,21 @@ button.small { padding: 0.35rem 0.7rem; font-size: 0.85rem; }
 .priority-high { background: var(--high-bg); color: var(--high-fg); border-color: transparent; }
 .priority-urgent { background: var(--urgent-bg); color: var(--urgent-fg); border-color: transparent; }
 
+/* Priority (signal bars, Linear style) */
+.priority-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.priority-icon { flex-shrink: 0; color: var(--text-muted); }
+.priority-tag-high .priority-icon { color: var(--text); }
+.priority-tag-urgent { color: var(--danger); }
+.priority-icon.urgent { color: var(--danger); }
+
 /* Task list */
 .task-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
 .task {

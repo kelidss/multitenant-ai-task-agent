@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useTaskAssistance } from '../hooks/useTaskAssistance'
 import { COMPLEXITY_LABELS, errorMessage, PRIORITY_LABELS } from '../labels'
 import type { Task } from '../types'
+import PriorityTag from './PriorityTag'
 
 interface TaskAssistantPanelProps {
   task: Task
@@ -100,9 +101,7 @@ export default function TaskAssistantPanel({ task, onClose }: TaskAssistantPanel
               </div>
               <div className="stat">
                 <span className="stat-label">Prioridade sugerida</span>
-                <span className={`badge priority-${data.suggested_priority}`}>
-                  {PRIORITY_LABELS[data.suggested_priority]}
-                </span>
+                <PriorityTag priority={data.suggested_priority} />
               </div>
             </div>
 

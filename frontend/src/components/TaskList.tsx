@@ -2,8 +2,9 @@ import { ClipboardList, SearchX, Sparkles, TriangleAlert } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useDeleteTask, useUpdateTask } from '../hooks/useTasks'
 import { useToast } from '../hooks/useToast'
-import { errorMessage, formatDate, PRIORITY_LABELS, STATUS_LABELS } from '../labels'
+import { errorMessage, formatDate, STATUS_LABELS } from '../labels'
 import type { Task, TaskStatus } from '../types'
+import PriorityTag from './PriorityTag'
 
 interface TaskListProps {
   tasks: Task[]
@@ -118,9 +119,7 @@ export default function TaskList({
                 >
                   {task.title}
                 </span>
-                <span className={`badge priority-${task.priority}`}>
-                  {PRIORITY_LABELS[task.priority]}
-                </span>
+                <PriorityTag priority={task.priority} />
               </div>
               {task.description && <p className="task-description">{task.description}</p>}
               <div className="row between wrap">
