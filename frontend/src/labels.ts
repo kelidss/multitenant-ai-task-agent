@@ -22,6 +22,14 @@ export const COMPLEXITY_LABELS: Record<TaskAssistance['complexity'], string> = {
   high: 'Alta',
 }
 
+/** "Ana Souza" -> "AS". */
+export function initials(name: string): string {
+  const parts = name.trim().split(/\s+/)
+  const first = parts[0]?.[0] ?? ''
+  const last = parts.length > 1 ? parts[parts.length - 1][0] : ''
+  return (first + last).toUpperCase()
+}
+
 const DATE_FORMAT = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short' })
 
 /** Short date for the task list, e.g. "28 de nov.". */

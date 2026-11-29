@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useCreateTask } from '../hooks/useTasks'
+import Modal from './Modal'
 import { useToast } from '../hooks/useToast'
 import { errorMessage, PRIORITY_LABELS } from '../labels'
 import type { TaskPriority } from '../types'
@@ -13,11 +14,13 @@ const EMPTY_FORM = {
 
 interface TaskFormProps {
   onClose: () => void
+  /** Pre-filled department (the one selected in the sidebar). */
+  defaultDepartment?: string
 }
 
 /** Form to create a task. The list refreshes through query invalidation. */
-export default function TaskForm({ onClose }: TaskFormProps) {
-  const [form, setForm] = useState(EMPTY_FORM)
+export default function TaskForm({ onClose, defaultDepartment = '' }: TaskFormProps) {
+  const [form, setForm] = useState({ ...EMPTY_FORM, department: defaultDepartment })
   const createTask = useCreateTask()
   const toast = useToast()
 
@@ -39,70 +42,72 @@ export default function TaskForm({ onClose }: TaskFormProps) {
   }
 
   return (
-    <section className="card">
-      <h2>Nova tarefa</h2>
-      <form onSubmit={handleSubmit} className="stack">
-        <label className="field">
-          Título
-          <input
-            placeholder="Ex.: Revisar relatório financeiro"
-            value={form.title}
-            onChange={(e) => update('title', e.target.value)}
-            autoFocus
-            required
-          />
-        </label>
-        <label className="field">
-          <span>
-            Descrição <span className="muted">(opcional)</span>
-          </span>
-          <textarea
-            placeholder="Detalhes que ajudam a executar a tarefa"
-            rows={3}
-            value={form.description}
-            onChange={(e) => update('description', e.target.value)}
-          />
-        </label>
-        <div className="form-row">
+    <Modal label="Nova tarefa" onClose={onClose}>
+      <section className="card stack">
+        <h2>Nova tarefa</h2>
+        <form onSubmit={handleSubmit} className="stack">
           <label className="field">
-            Departamento
+            Título
             <input
-              placeholder="Ex.: Comercial"
-              value={form.department}
-              onChange={(e) => update('department', e.target.value)}
+              placeholder="Ex.: Revisar relatório financeiro"
+              value={form.title}
+              onChange={(e) => update('title', e.target.value)}
+              autoFocus
               required
             />
           </label>
           <label className="field">
-            Prioridade
-            <select
-              value={form.priority}
-              onChange={(e) => update('priority', e.target.value as TaskPriority)}
-            >
-              {Object.entries(PRIORITY_LABELS).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
+            <span>
+              Descrição <span className="muted">(opcional)</span>
+            </span>
+            <textarea
+              placeholder="Detalhes que ajudam a executar a tarefa"
+              rows={3}
+              value={form.description}
+              onChange={(e) => update('description', e.target.value)}
+            />
           </label>
-        </div>
+          <div className="form-row">
+            <label className="field">
+              Departamento
+              <input
+                placeholder="Ex.: Comercial"
+                value={form.department}
+                onChange={(e) => update('department', e.target.value)}
+                required
+              />
+            </label>
+            <label className="field">
+              Prioridade
+              <select
+                value={form.priority}
+                onChange={(e) => update('priority', e.target.value as TaskPriority)}
+              >
+                {Object.entries(PRIORITY_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
 
-        {createTask.isError && (
-          <p className="alert" role="alert">
-            {errorMessage(createTask.error)}
-          </p>
-        )}
+          {createTask.isError && (
+            <p className="alert" role="alert">
+              {errorMessage(createTask.error)}
+            </p>
+          )}
 
-        <div className="row form-actions">
-          <button type="button" className="ghost" onClick={onClose}>
-            Cancelar
-          </button>
-          <button type="submit" disabled={createTask.isPending}>
-            {createTask.isPending ? 'Salvando...' : 'Criar tarefa'}
-          </button>
-        </div>
-      </form>
-    </section>
+          <div className="row form-actions">
+            <button type="button" className="ghost" onClick={onClose}>
+              Cancelar
+            </button>
+            <button type="submit" disabled={createTask.isPending}>
+              {createTask.isPending ? 'Salvando...' : 'Criar tarefa'}
+            </button>
+          </div>
+        </form>
+      </section>
+    </Modal>
   )
 }
