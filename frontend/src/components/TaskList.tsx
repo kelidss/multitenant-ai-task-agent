@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useDeleteTask, useUpdateTask } from '../hooks/useTasks'
 import { errorMessage, formatDate, PRIORITY_LABELS, STATUS_LABELS } from '../labels'
 import type { Task, TaskStatus } from '../types'
@@ -10,6 +11,8 @@ interface TaskListProps {
   onRetry: () => void
   filtered: boolean
   onAssist: (task: Task) => void
+  /** Rendered between the title and the list (the filters). */
+  toolbar?: ReactNode
 }
 
 /** The user's tasks, with loading / error / empty states and actions. */
@@ -21,6 +24,7 @@ export default function TaskList({
   onRetry,
   filtered,
   onAssist,
+  toolbar,
 }: TaskListProps) {
   const updateTask = useUpdateTask()
   const deleteTask = useDeleteTask()
@@ -33,8 +37,13 @@ export default function TaskList({
   }
 
   return (
-    <section className="card">
-      <h2>Tarefas ({total})</h2>
+    <section className="card stack">
+      <div className="row between">
+        <h2>
+          Tarefas <span className="count">{total}</span>
+        </h2>
+      </div>
+      {toolbar}
 
       {actionError && (
         <p className="error" role="alert">

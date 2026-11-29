@@ -22,6 +22,7 @@ interface TasksPageProps {
 export default function TasksPage({ onLogout }: TasksPageProps) {
   const [filters, setFilters] = useState<TaskFilters>({})
   const [assistedTask, setAssistedTask] = useState<Task | null>(null)
+  const [showForm, setShowForm] = useState(false)
   const tasksQuery = useTasks(filters)
   const invalidateTasks = useInvalidateTasks()
 
@@ -30,13 +31,23 @@ export default function TasksPage({ onLogout }: TasksPageProps) {
       <AppHeader onLogout={onLogout} />
 
       <main className="container">
-        <h1>Minhas tarefas</h1>
-
         <div className="grid">
           <section className="stack">
-            <TaskForm />
-            <TaskFilterBar filters={filters} onChange={setFilters} />
+            <div className="row between wrap page-title">
+              <div>
+                <h1>Minhas tarefas</h1>
+                <p className="muted">
+                  Crie tarefas pelo formulário ou peça ao assistente no chat.
+                </p>
+              </div>
+              {!showForm && (
+                <button onClick={() => setShowForm(true)}>+ Nova tarefa</button>
+              )}
+            </div>
+
+            {showForm && <TaskForm onClose={() => setShowForm(false)} />}
             <TaskList
+              toolbar={<TaskFilterBar filters={filters} onChange={setFilters} />}
               tasks={tasksQuery.data?.items ?? []}
               total={tasksQuery.data?.total ?? 0}
               isLoading={tasksQuery.isPending}

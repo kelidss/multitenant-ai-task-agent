@@ -10,8 +10,12 @@ const EMPTY_FORM = {
   department: '',
 }
 
+interface TaskFormProps {
+  onClose: () => void
+}
+
 /** Form to create a task. The list refreshes through query invalidation. */
-export default function TaskForm() {
+export default function TaskForm({ onClose }: TaskFormProps) {
   const [form, setForm] = useState(EMPTY_FORM)
   const createTask = useCreateTask()
 
@@ -23,7 +27,7 @@ export default function TaskForm() {
     event.preventDefault()
     createTask.mutate(
       { ...form, description: form.description.trim() || null },
-      { onSuccess: () => setForm(EMPTY_FORM) },
+      { onSuccess: onClose },
     )
   }
 
@@ -31,46 +35,66 @@ export default function TaskForm() {
     <section className="card">
       <h2>Nova tarefa</h2>
       <form onSubmit={handleSubmit} className="stack">
-        <input
-          placeholder="Título"
-          value={form.title}
-          onChange={(e) => update('title', e.target.value)}
-          required
-        />
-        <textarea
-          placeholder="Descrição (opcional)"
-          rows={2}
-          value={form.description}
-          onChange={(e) => update('description', e.target.value)}
-        />
-        <div className="row wrap">
+        <label className="field">
+          Título
           <input
-            className="grow"
-            placeholder="Departamento"
-            value={form.department}
-            onChange={(e) => update('department', e.target.value)}
+            placeholder="Ex.: Revisar relatório financeiro"
+            value={form.title}
+            onChange={(e) => update('title', e.target.value)}
+            autoFocus
             required
           />
-          <select
-            aria-label="Prioridade"
-            value={form.priority}
-            onChange={(e) => update('priority', e.target.value as TaskPriority)}
-          >
-            {Object.entries(PRIORITY_LABELS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-          <button type="submit" disabled={createTask.isPending}>
-            {createTask.isPending ? 'Salvando...' : 'Criar'}
-          </button>
+        </label>
+        <label className="field">
+          <span>
+            Descrição <span className="muted">(opcional)</span>
+          </span>
+          <textarea
+            placeholder="Detalhes que ajudam a executar a tarefa"
+            rows={3}
+            value={form.description}
+            onChange={(e) => update('description', e.target.value)}
+          />
+        </label>
+        <div className="form-row">
+          <label className="field">
+            Departamento
+            <input
+              placeholder="Ex.: Comercial"
+              value={form.department}
+              onChange={(e) => update('department', e.target.value)}
+              required
+            />
+          </label>
+          <label className="field">
+            Prioridade
+            <select
+              value={form.priority}
+              onChange={(e) => update('priority', e.target.value as TaskPriority)}
+            >
+              {Object.entries(PRIORITY_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
+
         {createTask.isError && (
-          <p className="error" role="alert">
+          <p className="alert" role="alert">
             {errorMessage(createTask.error)}
           </p>
         )}
+
+        <div className="row form-actions">
+          <button type="button" className="ghost" onClick={onClose}>
+            Cancelar
+          </button>
+          <button type="submit" disabled={createTask.isPending}>
+            {createTask.isPending ? 'Salvando...' : 'Criar tarefa'}
+          </button>
+        </div>
       </form>
     </section>
   )
