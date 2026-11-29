@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { CircleCheck, Sparkles, X } from 'lucide-react'
+import { ArrowUp, CircleAlert, CircleCheck, Sparkles, X } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { sendChatMessage } from '../api/chat'
 import { useToast } from '../hooks/useToast'
@@ -154,54 +154,71 @@ export default function ChatPanel({ open, onClose, onTaskCreated }: ChatPanelPro
           )}
 
           {messages.map((message) => (
-            <div key={message.id} className={`bubble ${message.role}`}>
-              {message.role === 'agent' ? (
-                <ChatText text={message.text} />
-              ) : (
-                <p>{message.text}</p>
+            <div key={message.id} className={`message ${message.role}`}>
+              {message.role !== 'user' && (
+                <span className="message-avatar" aria-hidden="true">
+                  {message.role === 'error' ? <CircleAlert size={14} /> : <Sparkles size={14} />}
+                </span>
               )}
-              {message.createdTask && (
-                <div className="created-task">
-                  <span className="small created-label">
-                    <CircleCheck size={14} /> Tarefa criada
-                  </span>
-                  <strong>{message.createdTask.title}</strong>
-                  <span className="row wrap small">
-                    <PriorityTag priority={message.createdTask.priority} />
-                    <span className="muted">{message.createdTask.department}</span>
-                  </span>
-                </div>
-              )}
+              <div className="message-content">
+                {message.role === 'agent' ? (
+                  <ChatText text={message.text} />
+                ) : (
+                  <p>{message.text}</p>
+                )}
+                {message.createdTask && (
+                  <div className="created-task">
+                    <span className="small created-label">
+                      <CircleCheck size={14} /> Tarefa criada
+                    </span>
+                    <strong>{message.createdTask.title}</strong>
+                    <span className="row wrap small">
+                      <PriorityTag priority={message.createdTask.priority} />
+                      <span className="muted">{message.createdTask.department}</span>
+                    </span>
+                  </div>
+                )}
+              </div>
             </div>
           ))}
 
           {send.isPending && (
-            <div className="bubble agent typing" aria-label="O assistente está digitando">
-              <span />
-              <span />
-              <span />
+            <div className="message agent" aria-label="O assistente está digitando">
+              <span className="message-avatar" aria-hidden="true">
+                <Sparkles size={14} />
+              </span>
+              <div className="typing">
+                <span />
+                <span />
+                <span />
+              </div>
             </div>
           )}
           <div ref={endRef} />
         </div>
 
         <form onSubmit={handleSubmit} className="chat-input">
-          <textarea
-            ref={inputRef}
-            rows={2}
-            placeholder="Escreva uma mensagem..."
-            aria-label="Mensagem para o assistente"
-            value={input}
-            maxLength={2000}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-          />
-          <div className="row between">
-            <span className="muted small">Enter envia · Shift+Enter quebra linha</span>
-            <button type="submit" className="small" disabled={send.isPending || !input.trim()}>
-              Enviar
+          <div className="composer">
+            <textarea
+              ref={inputRef}
+              rows={2}
+              placeholder="Escreva uma mensagem..."
+              aria-label="Mensagem para o assistente"
+              value={input}
+              maxLength={2000}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+            />
+            <button
+              type="submit"
+              className="send-button"
+              aria-label="Enviar mensagem"
+              disabled={send.isPending || !input.trim()}
+            >
+              <ArrowUp size={16} />
             </button>
           </div>
+          <span className="muted composer-hint">Enter envia · Shift+Enter quebra linha</span>
         </form>
       </aside>
     </>

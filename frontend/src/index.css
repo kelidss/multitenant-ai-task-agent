@@ -749,7 +749,7 @@ button.small { padding: 0.35rem 0.7rem; font-size: 0.85rem; }
 }
 .created-task > .small:first-child { color: var(--success); font-weight: 600; }
 .created-task .row { gap: 0.5rem; }
-.typing { display: flex; gap: 0.3rem; padding: 0.75rem 0.9rem; }
+.typing { display: flex; align-items: center; gap: 0.3rem; min-height: 1.6rem; }
 .typing span {
   width: 0.45rem;
   height: 0.45rem;
@@ -761,12 +761,55 @@ button.small { padding: 0.35rem 0.7rem; font-size: 0.85rem; }
 .typing span:nth-child(3) { animation-delay: 0.3s; }
 @keyframes typing { 0%, 60%, 100% { opacity: 0.3; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) { .typing span { animation: none; } }
-.chat-input { display: flex; flex-direction: column; gap: 0.4rem; }
-.chat-input textarea { resize: none; }
-.bubble { padding: 0.55rem 0.8rem; border-radius: 12px; max-width: 90%; white-space: pre-wrap; }
-.bubble.user { align-self: flex-end; background: var(--accent); color: var(--accent-text); border-bottom-right-radius: 4px; }
-.bubble.agent { align-self: flex-start; background: var(--surface-2); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
-.bubble.error { align-self: flex-start; background: var(--danger-soft); color: var(--danger); }
+.chat-input { display: flex; flex-direction: column; gap: 0.35rem; }
+.composer {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  padding: 0.5rem 0.5rem 0.5rem 0.85rem;
+  border-radius: 14px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.composer:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.composer textarea { flex: 1; min-width: 0; padding: 0.3rem 0; border: none; background: transparent; resize: none; box-shadow: none; }
+.composer textarea:focus { box-shadow: none; }
+.send-button {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+.composer-hint { font-size: 0.75rem; padding-left: 0.25rem; }
+
+/* Messages: the user's in a soft bubble, the assistant's as plain text */
+.message { display: flex; gap: 0.6rem; max-width: 100%; }
+.message.user { align-self: flex-end; max-width: 85%; }
+.message.user .message-content {
+  padding: 0.55rem 0.85rem;
+  border-radius: 14px 14px 4px 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  white-space: pre-wrap;
+}
+.message-avatar {
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.message.error .message-avatar { background: var(--danger-soft); color: var(--danger); }
+.message.error .message-content { color: var(--danger); }
+.message-content { min-width: 0; padding-top: 0.15rem; font-size: 0.92rem; line-height: 1.55; }
 
 /* Toasts */
 .toasts {
