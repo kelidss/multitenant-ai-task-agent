@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { ArrowUp, CircleAlert, CircleCheck, Sparkles, X } from 'lucide-react'
+import { ArrowUp, Bot, CircleAlert, CircleCheck, X } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { sendChatMessage } from '../api/chat'
 import { useToast } from '../hooks/useToast'
@@ -108,7 +108,7 @@ export default function ChatPanel({ open, onClose, onTaskCreated }: ChatPanelPro
         <header className="chat-header row between">
           <div className="row">
             <span className="avatar ai" aria-hidden="true">
-              <Sparkles size={16} />
+              <Bot size={16} />
             </span>
             <div>
               <h2>Assistente IA</h2>
@@ -157,7 +157,7 @@ export default function ChatPanel({ open, onClose, onTaskCreated }: ChatPanelPro
             <div key={message.id} className={`message ${message.role}`}>
               {message.role !== 'user' && (
                 <span className="message-avatar" aria-hidden="true">
-                  {message.role === 'error' ? <CircleAlert size={14} /> : <Sparkles size={14} />}
+                  {message.role === 'error' ? <CircleAlert size={14} /> : <Bot size={14} />}
                 </span>
               )}
               <div className="message-content">
@@ -185,7 +185,7 @@ export default function ChatPanel({ open, onClose, onTaskCreated }: ChatPanelPro
           {send.isPending && (
             <div className="message agent" aria-label="O assistente está digitando">
               <span className="message-avatar" aria-hidden="true">
-                <Sparkles size={14} />
+                <Bot size={14} />
               </span>
               <div className="typing">
                 <span />

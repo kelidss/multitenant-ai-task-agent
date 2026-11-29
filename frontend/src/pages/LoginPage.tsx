@@ -1,4 +1,4 @@
-import { MessageSquareText, Sparkles, SquareCheckBig, SquareKanban } from 'lucide-react'
+import { ListChecks, MessageSquareText, SquareCheckBig, SquareKanban } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { login } from '../api/auth'
 import { ApiError } from '../api/client'
@@ -96,7 +96,7 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
               </span>
             </li>
             <li>
-              <Sparkles size={18} />
+              <ListChecks size={18} />
               <span>
                 <strong>Plano de execução</strong>
                 Estimativa, passos, riscos e perguntas para cada tarefa.

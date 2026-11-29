@@ -1,4 +1,4 @@
-import { LayoutDashboard, LogOut, Sparkles, SquareCheckBig } from 'lucide-react'
+import { Bot, LayoutDashboard, LogOut, SquareCheckBig } from 'lucide-react'
 import { departmentColor, sameDepartment, type DepartmentCount } from '../departments'
 import { useMe } from '../hooks/useMe'
 import { initials } from '../labels'
@@ -54,7 +54,7 @@ export default function Sidebar({
               onClose()
             }}
           >
-            <Sparkles size={16} aria-hidden="true" /> Assistente IA
+            <Bot size={16} aria-hidden="true" /> Assistente IA
           </button>
         </nav>
 

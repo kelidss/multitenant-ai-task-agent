@@ -1,4 +1,4 @@
-import { Sparkles, Trash2, X } from 'lucide-react'
+import { Bot, Trash2, X } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { departmentColor } from '../departments'
 import { useDeleteTask, useUpdateTask } from '../hooks/useTasks'
@@ -143,19 +143,7 @@ export default function TaskDetailPanel({ task, onClose, onAssist }: TaskDetailP
           />
         </label>
 
-        <button type="button" className="ai-callout" onClick={onAssist}>
-          <span className="avatar ai" aria-hidden="true">
-            <Sparkles size={16} />
-          </span>
-          <span className="grow">
-            <strong>Pedir ajuda da IA</strong>
-            <span className="muted small">
-              Resumo, estimativa, passos, riscos e perguntas sobre esta tarefa.
-            </span>
-          </span>
-        </button>
-
-        {updateTask.isError && (
+{updateTask.isError && (
           <p className="alert" role="alert">
             {errorMessage(updateTask.error)}
           </p>
@@ -186,14 +174,21 @@ export default function TaskDetailPanel({ task, onClose, onAssist }: TaskDetailP
             <>
               <button
                 type="button"
-                className="danger-ghost with-icon"
+                className="ghost icon-button delete-button"
+                aria-label="Excluir tarefa"
+                title="Excluir tarefa"
                 onClick={() => setConfirmingDelete(true)}
               >
-                <Trash2 size={15} aria-hidden="true" /> Excluir
+                <Trash2 size={17} />
               </button>
-              <button type="submit" disabled={!dirty || updateTask.isPending}>
-                {updateTask.isPending ? 'Salvando...' : 'Salvar alterações'}
-              </button>
+              <div className="row footer-actions">
+                <button type="button" className="secondary with-icon" onClick={onAssist}>
+                  <Bot size={16} aria-hidden="true" /> Analisar com IA
+                </button>
+                <button type="submit" disabled={!dirty || updateTask.isPending}>
+                  {updateTask.isPending ? 'Salvando...' : 'Salvar'}
+                </button>
+              </div>
             </>
           )}
         </footer>

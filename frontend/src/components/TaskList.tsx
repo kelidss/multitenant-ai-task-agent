@@ -1,4 +1,4 @@
-import { ClipboardList, SearchX, Sparkles, TriangleAlert } from 'lucide-react'
+import { Bot, ClipboardList, SearchX, TriangleAlert } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useDeleteTask, useUpdateTask } from '../hooks/useTasks'
 import { useToast } from '../hooks/useToast'
@@ -165,7 +165,7 @@ onCreate,
                       ))}
                     </select>
                     <button className="secondary small" onClick={() => onAssist(task)}>
-                      <Sparkles size={15} /> Ajuda da IA
+                      <Bot size={15} /> Analisar com IA
                     </button>
                     <button
                       className="danger-ghost small"

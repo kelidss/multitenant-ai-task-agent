@@ -1,4 +1,4 @@
-import { Calendar, Ellipsis, Sparkles, Trash2 } from 'lucide-react'
+import { Bot, Calendar, Ellipsis, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { departmentColor } from '../departments'
 import { formatDate, STATUS_LABELS } from '../labels'
@@ -53,11 +53,15 @@ export default function TaskCard({
     action()
   }
 
+  const classes = ['board-card']
+  if (task.status === 'completed') classes.push('completed')
+  // Open urgent work is highlighted; once completed it is no longer urgent.
+  else if (task.priority === 'urgent') classes.push('urgent')
+  if (dragging) classes.push('dragging')
+
   return (
     <article
-      className={`board-card${task.status === 'completed' ? ' completed' : ''}${
-        dragging ? ' dragging' : ''
-      }`}
+      className={classes.join(' ')}
       draggable={!confirming}
       onDragStart={(event) => {
         event.dataTransfer.setData('text/plain', task.id)
@@ -82,7 +86,7 @@ export default function TaskCard({
           {menuOpen && (
             <div className="menu" role="menu">
               <button role="menuitem" onClick={() => choose(() => onAssist(task))}>
-                <Sparkles size={15} /> Ajuda da IA
+                <Bot size={15} /> Analisar com IA
               </button>
               <span className="menu-label">Mover para</span>
               {STATUSES.filter((status) => status !== task.status).map((status) => (

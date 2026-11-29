@@ -1,4 +1,4 @@
-import { Menu, Plus, Search, Sparkles } from 'lucide-react'
+import { Bot, Menu, Plus, Search } from 'lucide-react'
 import { useMe } from '../hooks/useMe'
 import { initials } from '../labels'
 
@@ -39,7 +39,7 @@ export default function Topbar({
 
       <div className="row topbar-actions">
         <button className="secondary with-icon" onClick={onOpenChat}>
-          <Sparkles size={16} aria-hidden="true" />
+          <Bot size={16} aria-hidden="true" />
           <span className="hide-mobile">Assistente IA</span>
         </button>
         <button className="with-icon" onClick={onAddTask}>
