@@ -17,6 +17,7 @@ const STATUSES = Object.keys(STATUS_LABELS) as TaskStatus[]
 export default function TaskCard({ task, deleting, onAssist, onMove, onDelete }: TaskCardProps) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [confirming, setConfirming] = useState(false)
+  const [dragging, setDragging] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
 
   // Close the menu on a click outside it or on Esc.
@@ -42,7 +43,18 @@ export default function TaskCard({ task, deleting, onAssist, onMove, onDelete }:
   }
 
   return (
-    <article className={`board-card${task.status === 'completed' ? ' completed' : ''}`}>
+    <article
+      className={`board-card${task.status === 'completed' ? ' completed' : ''}${
+        dragging ? ' dragging' : ''
+      }`}
+      draggable={!confirming}
+      onDragStart={(event) => {
+        event.dataTransfer.setData('text/plain', task.id)
+        event.dataTransfer.effectAllowed = 'move'
+        setDragging(true)
+      }}
+      onDragEnd={() => setDragging(false)}
+    >
       <div className="row between">
         <span className={`badge priority-${task.priority}`}>{PRIORITY_LABELS[task.priority]}</span>
 

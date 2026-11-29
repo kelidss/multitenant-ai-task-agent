@@ -413,6 +413,13 @@ button.small { padding: 0.35rem 0.7rem; font-size: 0.85rem; }
   min-height: 12rem;
   transition: background 0.15s, border-color 0.15s;
 }
+.board-column.drop-target {
+  background: color-mix(in srgb, var(--column-color) 10%, var(--surface-2));
+  border-color: var(--column-color);
+  border-style: dashed;
+}
+.board-card[draggable='true'] { cursor: grab; }
+.board-card.dragging { opacity: 0.45; transform: rotate(1.5deg); }
 .column-header {
   display: flex;
   align-items: center;

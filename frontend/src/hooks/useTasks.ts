@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createTask, deleteTask, listTasks, updateTask } from '../api/tasks'
-import type { TaskCreate, TaskFilters, TaskUpdate } from '../types'
+import type { TaskCreate, TaskFilters, TaskListResponse, TaskUpdate } from '../types'
 
 // All task queries share this prefix, so one invalidation refreshes every
 // filtered list (e.g. after the AI chat creates a task).
@@ -26,11 +26,29 @@ export function useCreateTask() {
   })
 }
 
+/**
+ * Optimistic update: the cached lists change right away (a card dropped on
+ * another column moves instantly) and are restored if the API call fails.
+ */
 export function useUpdateTask() {
-  const invalidate = useInvalidateTasks()
+  const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, data }: { id: string; data: TaskUpdate }) => updateTask(id, data),
-    onSuccess: invalidate,
+    onMutate: async ({ id, data }) => {
+      await queryClient.cancelQueries({ queryKey: TASKS_KEY })
+      const previous = queryClient.getQueriesData<TaskListResponse>({ queryKey: TASKS_KEY })
+      queryClient.setQueriesData<TaskListResponse>({ queryKey: TASKS_KEY }, (old) =>
+        old && {
+          ...old,
+          items: old.items.map((task) => (task.id === id ? { ...task, ...data } : task)),
+        },
+      )
+      return { previous }
+    },
+    onError: (_error, _variables, context) => {
+      context?.previous.forEach(([key, data]) => queryClient.setQueryData(key, data))
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: TASKS_KEY }),
   })
 }
 

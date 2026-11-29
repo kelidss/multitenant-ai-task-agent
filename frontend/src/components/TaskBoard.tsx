@@ -1,3 +1,4 @@
+import { useState, type DragEvent } from 'react'
 import { useDeleteTask, useUpdateTask } from '../hooks/useTasks'
 import { useToast } from '../hooks/useToast'
 import { errorMessage, STATUS_LABELS } from '../labels'
@@ -27,6 +28,15 @@ export default function TaskBoard({
   const updateTask = useUpdateTask()
   const deleteTask = useDeleteTask()
   const toast = useToast()
+  // Column under the card being dragged (highlighted as the drop target).
+  const [dropTarget, setDropTarget] = useState<TaskStatus | null>(null)
+
+  function handleDrop(event: DragEvent<HTMLElement>, status: TaskStatus) {
+    event.preventDefault()
+    setDropTarget(null)
+    const task = tasks.find((item) => item.id === event.dataTransfer.getData('text/plain'))
+    if (task) move(task, status)
+  }
 
   function move(task: Task, status: TaskStatus) {
     if (task.status === status) return
@@ -66,8 +76,20 @@ export default function TaskBoard({
         return (
           <section
             key={status}
-            className={`board-column status-${status}`}
+            className={`board-column status-${status}${
+              dropTarget === status ? ' drop-target' : ''
+            }`}
             aria-label={STATUS_LABELS[status]}
+            onDragOver={(event) => {
+              event.preventDefault()
+              event.dataTransfer.dropEffect = 'move'
+              if (dropTarget !== status) setDropTarget(status)
+            }}
+            onDragLeave={(event) => {
+              // Ignore moves between elements inside the column.
+              if (!event.currentTarget.contains(event.relatedTarget as Node)) setDropTarget(null)
+            }}
+            onDrop={(event) => handleDrop(event, status)}
           >
             <header className="column-header">
               <span className="column-title">{STATUS_LABELS[status]}</span>
