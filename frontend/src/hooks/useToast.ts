@@ -1,10 +1,12 @@
 import { createContext, useContext } from 'react'
 
-export type ToastKind = 'success' | 'error'
+export type ToastKind = 'success' | 'error' | 'ai'
 
 export interface ToastApi {
   success: (message: string) => void
   error: (message: string) => void
+  /** Success caused by the AI assistant (shows the AI symbol). */
+  ai: (message: string) => void
 }
 
 export const ToastContext = createContext<ToastApi | null>(null)

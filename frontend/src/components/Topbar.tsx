@@ -1,6 +1,7 @@
-import { Bot, Menu, Plus, Search } from 'lucide-react'
+import { Menu, Plus, Search } from 'lucide-react'
 import { useMe } from '../hooks/useMe'
 import { initials } from '../labels'
+import AiMark from './AiMark'
 
 interface TopbarProps {
   search: string
@@ -39,7 +40,7 @@ export default function Topbar({
 
       <div className="row topbar-actions">
         <button className="secondary with-icon" onClick={onOpenChat}>
-          <Bot size={16} aria-hidden="true" />
+          <AiMark size="xs" />
           <span className="hide-mobile">Assistente IA</span>
         </button>
         <button className="with-icon" onClick={onAddTask}>

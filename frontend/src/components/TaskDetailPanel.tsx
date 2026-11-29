@@ -1,4 +1,4 @@
-import { Bot, Trash2, X } from 'lucide-react'
+import { Trash2, X } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { departmentColor } from '../departments'
 import { useDeleteTask, useUpdateTask } from '../hooks/useTasks'
@@ -8,6 +8,7 @@ import type { Task, TaskPriority, TaskStatus, TaskUpdate } from '../types'
 import { PriorityIcon } from './PriorityTag'
 import Sheet from './Sheet'
 import StatusIcon from './StatusIcon'
+import AiMark from './AiMark'
 
 interface TaskDetailPanelProps {
   task: Task
@@ -185,7 +186,7 @@ export default function TaskDetailPanel({ task, onClose, onAssist }: TaskDetailP
               </button>
               <div className="row footer-actions">
                 <button type="button" className="secondary with-icon" onClick={onAssist}>
-                  <Bot size={16} aria-hidden="true" /> Analisar com IA
+                  <AiMark size="xs" /> Analisar com IA
                 </button>
                 <button type="submit" disabled={!dirty || updateTask.isPending}>
                   {updateTask.isPending ? 'Salvando...' : 'Salvar'}

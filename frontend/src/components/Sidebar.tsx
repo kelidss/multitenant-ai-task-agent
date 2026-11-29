@@ -1,7 +1,8 @@
-import { Bot, LayoutDashboard, LogOut, SquareCheckBig } from 'lucide-react'
+import { LayoutDashboard, LogOut, SquareCheckBig } from 'lucide-react'
 import { departmentColor, sameDepartment, type DepartmentCount } from '../departments'
 import { useMe } from '../hooks/useMe'
 import { initials } from '../labels'
+import AiMark from './AiMark'
 
 interface SidebarProps {
   open: boolean
@@ -54,7 +55,7 @@ export default function Sidebar({
               onClose()
             }}
           >
-            <Bot size={16} aria-hidden="true" /> Assistente IA
+            <AiMark size="xs" /> Assistente IA
           </button>
         </nav>
 

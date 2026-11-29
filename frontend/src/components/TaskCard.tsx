@@ -1,10 +1,11 @@
-import { Bot, Calendar, Ellipsis, Trash2 } from 'lucide-react'
+import { Calendar, Ellipsis, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { departmentColor } from '../departments'
 import { formatDate, STATUS_LABELS } from '../labels'
 import type { Task, TaskStatus } from '../types'
 import StatusIcon from './StatusIcon'
 import PriorityTag from './PriorityTag'
+import AiMark from './AiMark'
 
 interface TaskCardProps {
   task: Task
@@ -86,7 +87,7 @@ export default function TaskCard({
           {menuOpen && (
             <div className="menu" role="menu">
               <button role="menuitem" onClick={() => choose(() => onAssist(task))}>
-                <Bot size={15} /> Analisar com IA
+                <AiMark size="xs" /> Analisar com IA
               </button>
               <span className="menu-label">Mover para</span>
               {STATUSES.filter((status) => status !== task.status).map((status) => (

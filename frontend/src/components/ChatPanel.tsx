@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { ArrowUp, Bot, CircleAlert, CircleCheck, X } from 'lucide-react'
+import { ArrowUp, CircleAlert, CircleCheck, X } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { sendChatMessage } from '../api/chat'
 import { useToast } from '../hooks/useToast'
@@ -7,6 +7,7 @@ import { errorMessage } from '../labels'
 import type { Task } from '../types'
 import ChatText from './ChatText'
 import PriorityTag from './PriorityTag'
+import AiMark from './AiMark'
 
 interface ChatPanelProps {
   open: boolean
@@ -53,7 +54,7 @@ export default function ChatPanel({ open, onClose, onTaskCreated }: ChatPanelPro
         createdTask: response.created_task ?? undefined,
       })
       if (response.created_task) {
-        toast.success(`Tarefa "${response.created_task.title}" criada pelo assistente.`)
+        toast.ai(`Tarefa "${response.created_task.title}" criada pelo assistente.`)
         onTaskCreated(response.created_task)
       }
     },
@@ -107,9 +108,7 @@ export default function ChatPanel({ open, onClose, onTaskCreated }: ChatPanelPro
       >
         <header className="chat-header row between">
           <div className="row">
-            <span className="avatar ai" aria-hidden="true">
-              <Bot size={16} />
-            </span>
+            <AiMark size="md" />
             <div>
               <h2>Assistente IA</h2>
               <p className="muted small">Cria e consulta suas tarefas</p>
@@ -134,10 +133,14 @@ export default function ChatPanel({ open, onClose, onTaskCreated }: ChatPanelPro
         <div className="chat-messages" aria-live="polite">
           {messages.length === 0 && (
             <div className="chat-welcome">
-              <p className="muted small">
-                Descreva a tarefa em linguagem natural ou pergunte sobre as suas tarefas.
-                Experimente:
-              </p>
+              <AiMark size="lg" />
+              <div>
+                <strong>Como posso ajudar?</strong>
+                <p className="muted small">
+                  Descreva uma tarefa em linguagem natural para cadastrá-la ou pergunte sobre as
+                  suas tarefas.
+                </p>
+              </div>
               <div className="suggestions">
                 {SUGGESTIONS.map((suggestion) => (
                   <button
@@ -156,9 +159,13 @@ export default function ChatPanel({ open, onClose, onTaskCreated }: ChatPanelPro
           {messages.map((message) => (
             <div key={message.id} className={`message ${message.role}`}>
               {message.role !== 'user' && (
-                <span className="message-avatar" aria-hidden="true">
-                  {message.role === 'error' ? <CircleAlert size={14} /> : <Bot size={14} />}
-                </span>
+                message.role === 'error' ? (
+                  <span className="message-avatar" aria-hidden="true">
+                    <CircleAlert size={14} />
+                  </span>
+                ) : (
+                  <AiMark size="sm" />
+                )
               )}
               <div className="message-content">
                 {message.role === 'agent' ? (
@@ -184,9 +191,7 @@ export default function ChatPanel({ open, onClose, onTaskCreated }: ChatPanelPro
 
           {send.isPending && (
             <div className="message agent" aria-label="O assistente está digitando">
-              <span className="message-avatar" aria-hidden="true">
-                <Bot size={14} />
-              </span>
+              <AiMark size="sm" />
               <div className="typing">
                 <span />
                 <span />

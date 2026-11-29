@@ -917,9 +917,6 @@ button.link-button:hover { background: none; color: inherit; }
 .analysis-summary { font-size: 0.98rem; line-height: 1.6; }
 .analysis-loading { display: flex; flex-direction: column; gap: 0.7rem; }
 .with-icon { display: inline-flex; align-items: center; gap: 0.45rem; }
-.spin { animation: spin 0.9s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
 .metrics-skeleton { height: 4.2rem; border-radius: 12px; }
 
 .metrics {
@@ -992,3 +989,22 @@ button.link-button:hover { background: none; color: inherit; }
   color: var(--text-muted);
   font-size: 0.78rem;
 }
+
+/* AI symbol: white robot on a purple tile, same everywhere */
+.ai-mark {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 1px 2px rgb(76 60 190 / 0.35);
+}
+.ai-mark-xs { width: 1.15rem; height: 1.15rem; border-radius: 5px; }
+.ai-mark-sm { width: 1.5rem; height: 1.5rem; border-radius: 7px; }
+.ai-mark-md { width: 2.1rem; height: 2.1rem; border-radius: 9px; }
+.ai-mark-lg { width: 2.9rem; height: 2.9rem; border-radius: 12px; }
+.ai-thinking { display: inline-flex; animation: ai-pulse 1.4s ease-in-out infinite; }
+@keyframes ai-pulse { 50% { opacity: 0.45; transform: scale(0.92); } }
+@media (prefers-reduced-motion: reduce) { .ai-thinking { animation: none; } }
+.toast.ai { border-left-color: var(--accent); }
+.chat-welcome > div { display: flex; flex-direction: column; gap: 0.25rem; }

@@ -1,11 +1,9 @@
 import {
   ArrowLeft,
   ArrowRight,
-  Bot,
   Check,
   CircleHelp,
   Info,
-  LoaderCircle,
   RefreshCw,
   TriangleAlert,
 } from 'lucide-react'
@@ -17,6 +15,7 @@ import { COMPLEXITY_LABELS, errorMessage, PRIORITY_LABELS } from '../labels'
 import type { Task } from '../types'
 import PriorityTag from './PriorityTag'
 import Sheet from './Sheet'
+import AiMark from './AiMark'
 
 interface TaskAssistancePanelProps {
   task: Task
@@ -76,7 +75,7 @@ export default function TaskAssistancePanel({ task, onBack, onClose }: TaskAssis
       <div className="sheet-body analysis">
         <div className="analysis-head">
           <span className="analysis-label">
-            <Bot size={15} aria-hidden="true" /> Análise da IA
+            <AiMark size="sm" /> Análise da IA
           </span>
           <h2 className="sheet-title">{task.title}</h2>
         </div>
@@ -84,7 +83,9 @@ export default function TaskAssistancePanel({ task, onBack, onClose }: TaskAssis
         {isFetching ? (
           <div className="analysis-loading" aria-busy="true">
             <p className="muted small with-icon">
-              <LoaderCircle size={16} className="spin" aria-hidden="true" />
+              <span className="ai-thinking">
+                <AiMark size="sm" />
+              </span>
               Analisando a tarefa. Isso pode levar alguns segundos.
             </p>
             <span className="skeleton" style={{ width: '95%' }} />

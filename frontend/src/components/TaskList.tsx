@@ -1,4 +1,4 @@
-import { Bot, ClipboardList, SearchX, Trash2, TriangleAlert } from 'lucide-react'
+import { ClipboardList, SearchX, Trash2, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { departmentColor } from '../departments'
 import { useDeleteTask, useUpdateTask } from '../hooks/useTasks'
@@ -7,6 +7,7 @@ import { errorMessage, formatDate, STATUS_LABELS } from '../labels'
 import type { Task, TaskStatus } from '../types'
 import PriorityTag from './PriorityTag'
 import StatusIcon from './StatusIcon'
+import AiMark from './AiMark'
 
 interface TaskListProps {
   tasks: Task[]
@@ -186,7 +187,7 @@ export default function TaskList({
                         title="Analisar com IA"
                         onClick={() => onAssist(task)}
                       >
-                        <Bot size={16} />
+                        <AiMark size="xs" />
                       </button>
                       <button
                         className="ghost icon-button delete-button"

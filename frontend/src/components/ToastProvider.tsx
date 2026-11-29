@@ -1,5 +1,6 @@
 import { CircleAlert, CircleCheck, X } from 'lucide-react'
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
+import AiMark from './AiMark'
 import { ToastContext, type ToastApi, type ToastKind } from '../hooks/useToast'
 
 interface Toast {
@@ -32,6 +33,7 @@ export default function ToastProvider({ children }: { children: ReactNode }) {
     () => ({
       success: (message) => show('success', message),
       error: (message) => show('error', message),
+      ai: (message) => show('ai', message),
     }),
     [show],
   )
@@ -43,7 +45,13 @@ export default function ToastProvider({ children }: { children: ReactNode }) {
         {toasts.map((toast) => (
           <div key={toast.id} className={`toast ${toast.kind}`}>
             <span className="toast-icon" aria-hidden="true">
-              {toast.kind === 'success' ? <CircleCheck size={18} /> : <CircleAlert size={18} />}
+              {toast.kind === 'ai' ? (
+                <AiMark size="sm" />
+              ) : toast.kind === 'success' ? (
+                <CircleCheck size={18} />
+              ) : (
+                <CircleAlert size={18} />
+              )}
             </span>
             <span className="grow">{toast.message}</span>
             <button

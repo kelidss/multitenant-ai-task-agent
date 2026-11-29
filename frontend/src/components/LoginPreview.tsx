@@ -1,9 +1,10 @@
-import { Bot, Calendar, Check, ListChecks, MessageSquareText, SquareKanban } from 'lucide-react'
+import { Calendar, Check, ListChecks, MessageSquareText, SquareKanban } from 'lucide-react'
 import { departmentColor } from '../departments'
 import { STATUS_LABELS } from '../labels'
 import type { TaskPriority, TaskStatus } from '../types'
 import PriorityTag from './PriorityTag'
 import StatusIcon from './StatusIcon'
+import AiMark from './AiMark'
 
 interface PreviewCard {
   title: string
@@ -31,9 +32,9 @@ const COLUMNS: [TaskStatus, PreviewCard[]][] = [
 ]
 
 const FEATURES = [
-  { icon: MessageSquareText, text: 'Crie tarefas conversando com o assistente' },
-  { icon: ListChecks, text: 'Receba estimativa, passos e riscos de cada tarefa' },
-  { icon: SquareKanban, text: 'Acompanhe tudo num quadro por status' },
+  { icon: MessageSquareText, text: 'Crie tarefas conversando com o assistente', ai: true },
+  { icon: ListChecks, text: 'Receba estimativa, passos e riscos de cada tarefa', ai: true },
+  { icon: SquareKanban, text: 'Acompanhe tudo num quadro por status', ai: false },
 ]
 
 /** Product preview shown next to the login form (decorative). */
@@ -44,9 +45,9 @@ export default function LoginPreview() {
         <div className="showcase-intro">
           <h2>Planeje, acompanhe e conclua suas tarefas com um assistente de IA ao lado.</h2>
           <ul className="showcase-features">
-            {FEATURES.map(({ icon: Icon, text }) => (
+            {FEATURES.map(({ icon: Icon, text, ai }) => (
               <li key={text}>
-                <Icon size={16} />
+                {ai ? <AiMark size="xs" /> : <Icon size={16} />}
                 {text}
               </li>
             ))}
@@ -95,7 +96,7 @@ export default function LoginPreview() {
 
           <div className="preview-analysis">
             <span className="analysis-label">
-              <Bot size={14} /> Análise da IA
+              <AiMark size="xs" /> Análise da IA
             </span>
             <div className="preview-metrics">
               <span>
