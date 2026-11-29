@@ -1,5 +1,5 @@
 import { useDeleteTask, useUpdateTask } from '../hooks/useTasks'
-import { errorMessage, PRIORITY_LABELS, STATUS_LABELS } from '../labels'
+import { errorMessage, formatDate, PRIORITY_LABELS, STATUS_LABELS } from '../labels'
 import type { Task, TaskStatus } from '../types'
 
 interface TaskListProps {
@@ -60,20 +60,25 @@ export default function TaskList({
       ) : (
         <ul className="task-list">
           {tasks.map((task) => (
-            <li key={task.id} className="task">
+            <li key={task.id} className={`task priority-border-${task.priority}`}>
               <div className="row between wrap">
-                <strong className={task.status === 'completed' ? 'done' : undefined}>
+                <span
+                  className={`task-title${task.status === 'completed' ? ' done' : ''}`}
+                >
                   {task.title}
-                </strong>
+                </span>
                 <span className={`badge priority-${task.priority}`}>
                   {PRIORITY_LABELS[task.priority]}
                 </span>
               </div>
-              {task.description && <p className="muted small">{task.description}</p>}
+              {task.description && <p className="task-description">{task.description}</p>}
               <div className="row between wrap">
-                <span className="muted small">{task.department}</span>
+                <span className="task-meta">
+                  {task.department} · criada em {formatDate(task.created_at)}
+                </span>
                 <div className="row wrap">
                   <select
+                    className="small"
                     aria-label={`Status de ${task.title}`}
                     value={task.status}
                     disabled={updateTask.isPending}
@@ -90,9 +95,11 @@ export default function TaskList({
                       </option>
                     ))}
                   </select>
-                  <button onClick={() => onAssist(task)}>Pedir ajuda à IA</button>
+                  <button className="secondary small" onClick={() => onAssist(task)}>
+                    ✨ Ajuda da IA
+                  </button>
                   <button
-                    className="danger"
+                    className="danger-ghost small"
                     disabled={deleteTask.isPending}
                     onClick={() => handleDelete(task)}
                   >

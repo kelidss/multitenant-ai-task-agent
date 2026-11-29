@@ -22,6 +22,13 @@ export const COMPLEXITY_LABELS: Record<TaskAssistance['complexity'], string> = {
   high: 'Alta',
 }
 
+const DATE_FORMAT = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short' })
+
+/** Short date for the task list, e.g. "28 de nov.". */
+export function formatDate(iso: string): string {
+  return DATE_FORMAT.format(new Date(iso))
+}
+
 /** Friendly message for an error thrown by the API client. */
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
