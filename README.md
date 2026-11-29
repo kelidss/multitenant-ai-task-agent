@@ -209,7 +209,7 @@ Em seguida eu melhoraria a resiliência na integração com a LLM, com retry com
 
 Também adicionaria cache da avaliação no backend, usando id e `updated_at` da tarefa como chave, para evitar gasto de tokens e espera quando a tarefa não mudou, e streaming na resposta do chat, já que alguns segundos sem retorno nenhum passam a impressão de que travou.
 
-Com o tempo que sobrasse: CI no GitHub Actions com ruff e pytest, testes no frontend, rate limit por usuário nas rotas de IA (que são as que geram custo), mover o bcrypt para a threadpool e melhorar o visual e a usabilidade do frontend.
+Com o tempo que sobrasse: testes no frontend, rate limit por usuário nas rotas de IA (que são as que geram custo) e mover o bcrypt para a threadpool.
 
 ## Como Executar
 
@@ -437,7 +437,13 @@ O detalhe técnico vai só para o log; o cliente recebe uma mensagem genérica.
 
 **Testes**: banco separado (`desafio_test`, criado automaticamente), uma transação por teste com rollback no final (`join_transaction_mode="create_savepoint"`). Os agentes são testados com `TestModel` (fluxo genérico) e `FunctionModel` (cenário exato do enunciado, retry após argumentos inválidos, falhas 502/503/504 e inspeção do contexto enviado).
 
-**Frontend**: React Query para o estado do servidor. Criar, editar, excluir ou o chat criar uma tarefa invalida a chave `['tasks']` e a lista recarrega. A avaliação da IA usa como chave o `updated_at` da tarefa: reabrir o painel de uma tarefa que não mudou não chama a LLM de novo. Qualquer 401 faz logout num ponto só, e o cache é limpo no logout.
+**Frontend**: React Query para o estado do servidor. Criar, editar, excluir ou o chat criar uma tarefa invalida a chave `['tasks']` e a lista recarrega. Mudar o status (arrastando o card ou pelo menu) é uma atualização otimista: o card muda na hora e volta se a API falhar. A avaliação da IA usa como chave o `updated_at` da tarefa, então reabrir o painel de uma tarefa que não mudou não chama a LLM de novo. Qualquer 401 faz logout num ponto só, e o cache é limpo no logout.
+
+A tela principal é um quadro Kanban por status (com alternância para lista), barra lateral com os departamentos como filtro, busca por título (atalho `/`) e um resumo com progresso e urgências. O chat fica num painel lateral que mantém a conversa ao fechar. Clicar numa tarefa abre o detalhe para editar todos os campos, e dali sai a análise da IA, que permite aplicar a prioridade sugerida sem gerar uma nova chamada. CSS puro com variáveis, ícones `lucide-react`.
+
+Dois nomes mudaram em relação ao esqueleto: o botão "Pedir ajuda à IA" virou **"Analisar com IA"** (no menu de cada card, na lista e no detalhe da tarefa) e o `TaskAssistantPanel` virou `TaskAssistancePanel`, um painel lateral em vez de modal. O login tem um botão para entrar com a conta de demonstração do seed.
+
+**Commits e branches**: Conventional Commits em partes pequenas. As duas primeiras features (logs/CORS e autenticação) passaram por `feature/*` com pull request. Depois optei por commitar direto na `main`, porque trabalhei sozinha e em sequência e as branches só adicionavam merges sem revisão de outra pessoa. A CI (`.github/workflows/ci.yml`) roda em todo push e pull request: `ruff`, `pytest` com Postgres, e checagem de tipos, lint e build do frontend.
 
 ### 🧠 Contexto enviado à LLM no assistente de tarefas
 
@@ -460,10 +466,10 @@ Quando a tarefa não tem descrição, o contexto diz `(not provided)`, o prompt 
 
 ### O que ficou de fora e limitações conhecidas
 
-- **Diferenciais não feitos**: cache persistente da avaliação no backend, histórico de conversa (`message_history`), `BackgroundTasks` para auditoria, Redis, testes do frontend e CI. Feitos: tool `list_tasks`, filtros e paginação, React Query.
+- **Diferenciais não feitos**: cache persistente da avaliação no backend (existe só no frontend, via React Query), histórico de conversa (`message_history`), `BackgroundTasks` para auditoria, Redis e testes do frontend. Feitos: tool `list_tasks`, filtros e paginação, React Query e CI no GitHub Actions.
 - Se a LLM criar a tarefa e falhar logo depois, a tarefa fica salva, mas a resposta é 50x. Uma solução seria registrar a falha e devolver a tarefa criada junto com o erro.
 - O frontend carrega até 100 tarefas (sem controles de paginação na tela).
-- O `JWT_SECRET_KEY` de exemplo tem menos de 32 bytes (o PyJWT avisa nos testes); em produção ele deve vir de um segredo forte.
+- O `JWT_SECRET_KEY` do `.env.example` é só um exemplo; em produção ele deve ser um segredo aleatório de 32+ bytes (o `.env.example` mostra como gerar). Os testes usam uma chave própria.
 - As poucas linhas que o Alembic imprime na subida saem em texto, não em JSON.
 
 ### Checklist
