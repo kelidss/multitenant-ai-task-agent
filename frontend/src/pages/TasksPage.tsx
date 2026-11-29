@@ -6,6 +6,7 @@ import TaskAssistantPanel from '../components/TaskAssistantPanel'
 import TaskBoard from '../components/TaskBoard'
 import TaskForm from '../components/TaskForm'
 import TaskList from '../components/TaskList'
+import TaskSummary from '../components/TaskSummary'
 import Topbar from '../components/Topbar'
 import { countDepartments, sameDepartment } from '../departments'
 import { useInvalidateTasks, useTasks } from '../hooks/useTasks'
@@ -149,6 +150,8 @@ export default function TasksPage({ onLogout }: TasksPageProps) {
               </div>
             </div>
           </div>
+
+          {!tasksQuery.isPending && !tasksQuery.error && <TaskSummary tasks={tasks} />}
 
           {view === 'board' ? (
             <TaskBoard

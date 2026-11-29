@@ -417,6 +417,28 @@ button.small { padding: 0.35rem 0.7rem; font-size: 0.85rem; }
 .segmented button:hover { background: var(--surface); color: var(--text); }
 .segmented button.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
 
+/* Summary strip */
+.summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem; }
+@media (max-width: 1000px) { .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.summary-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.95rem 1.1rem;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.summary-label { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--text-muted); font-size: 0.8rem; font-weight: 500; }
+.summary-label .status-icon.status-in_progress { color: var(--status-in_progress); }
+.summary-label .status-icon.status-completed { color: var(--status-completed); }
+.summary-value { display: flex; align-items: baseline; gap: 0.5rem; font-size: 1.6rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.summary-percent { color: var(--text-muted); font-size: 0.85rem; font-weight: 500; letter-spacing: 0; }
+.summary-hint { color: var(--text-muted); font-size: 0.78rem; }
+.summary-item.attention .summary-value { color: var(--danger); }
+.progress { height: 6px; margin-top: 0.35rem; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.progress span { display: block; height: 100%; border-radius: inherit; background: var(--status-completed); transition: width 0.3s ease; }
+
 /* Kanban board */
 .board {
   display: grid;
