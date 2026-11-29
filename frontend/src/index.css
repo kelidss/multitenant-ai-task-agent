@@ -1,26 +1,26 @@
 /* Design tokens. The dark theme follows the OS/browser setting. */
 :root {
   color-scheme: light;
-  --bg: #f4f5f9;
+  --bg: #f5f4fb;
   --surface: #ffffff;
-  --surface-2: #f7f8fb;
-  --border: #e3e6ee;
-  --border-strong: #cfd4df;
-  --text: #1b1f2a;
-  --text-muted: #646b7d;
-  --accent: #4f46e5;
-  --accent-hover: #4338ca;
-  --accent-soft: #eef0ff;
+  --surface-2: #f8f7fd;
+  --border: #ebe9f4;
+  --border-strong: #d8d5e8;
+  --text: #1f1d2e;
+  --text-muted: #7d7a91;
+  --accent: #6c5dd3;
+  --accent-hover: #5b4cc4;
+  --accent-soft: #efedfc;
   --accent-text: #ffffff;
   --danger: #d92d3a;
   --danger-hover: #b4232f;
   --danger-soft: #fdecee;
   --success: #15803d;
   --success-soft: #e8f7ee;
-  --shadow: 0 1px 2px rgb(16 24 40 / 0.05), 0 1px 3px rgb(16 24 40 / 0.06);
-  --shadow-lg: 0 12px 32px rgb(16 24 40 / 0.18);
-  --radius: 12px;
-  --radius-sm: 8px;
+  --shadow: 0 1px 2px rgb(45 35 110 / 0.04), 0 2px 8px rgb(45 35 110 / 0.05);
+  --shadow-lg: 0 16px 40px rgb(45 35 110 / 0.18);
+  --radius: 16px;
+  --radius-sm: 10px;
 
   --low-bg: #e8f7ee;
   --low-fg: #166534;
@@ -31,7 +31,11 @@
   --urgent-bg: #fdecee;
   --urgent-fg: #b4232f;
 
-  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --status-pending: #6c5dd3;
+  --status-in_progress: #f29d38;
+  --status-completed: #2fb36b;
+
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.5;
   color: var(--text);
   background: var(--bg);
@@ -41,16 +45,16 @@
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --bg: #0f121a;
-    --surface: #171b26;
-    --surface-2: #1d2230;
-    --border: #2a3040;
-    --border-strong: #3a4256;
-    --text: #e6e8ef;
-    --text-muted: #9aa2b5;
-    --accent: #7c74ff;
-    --accent-hover: #918aff;
-    --accent-soft: #252651;
+    --bg: #12111a;
+    --surface: #1b1a26;
+    --surface-2: #232230;
+    --border: #2e2c3e;
+    --border-strong: #3d3a52;
+    --text: #ecebf3;
+    --text-muted: #9d9ab2;
+    --accent: #8f82f5;
+    --accent-hover: #a397ff;
+    --accent-soft: #2a2550;
     --danger: #f0525e;
     --danger-hover: #ff6b76;
     --danger-soft: #3a1c22;
