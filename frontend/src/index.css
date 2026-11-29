@@ -96,6 +96,43 @@ p { margin: 0; }
 .error { color: var(--danger); }
 .done { text-decoration: line-through; color: var(--text-muted); }
 
+/* Header */
+.app-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+.app-header .container { padding-block: 0.7rem; }
+.brand { display: flex; align-items: center; gap: 0.55rem; font-weight: 700; font-size: 1.1rem; }
+.brand-logo {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 1rem;
+}
+.user { display: flex; align-items: center; gap: 0.6rem; }
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+.user-info { display: flex; flex-direction: column; line-height: 1.2; }
+.user-name { font-weight: 600; font-size: 0.9rem; }
+.user-email { color: var(--text-muted); font-size: 0.78rem; }
+@media (max-width: 560px) { .user-info { display: none; } }
+
 /* Card */
 .card {
   background: var(--surface);

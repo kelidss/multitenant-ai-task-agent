@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import AppHeader from '../components/AppHeader'
 import ChatPanel from '../components/ChatPanel'
 import TaskAssistantPanel from '../components/TaskAssistantPanel'
 import TaskFilterBar from '../components/TaskFilterBar'
@@ -25,35 +26,34 @@ export default function TasksPage({ onLogout }: TasksPageProps) {
   const invalidateTasks = useInvalidateTasks()
 
   return (
-    <main className="container">
-      <header className="row between">
+    <>
+      <AppHeader onLogout={onLogout} />
+
+      <main className="container">
         <h1>Minhas tarefas</h1>
-        <button className="secondary" onClick={onLogout}>
-          Sair
-        </button>
-      </header>
 
-      <div className="grid">
-        <section className="stack">
-          <TaskForm />
-          <TaskFilterBar filters={filters} onChange={setFilters} />
-          <TaskList
-            tasks={tasksQuery.data?.items ?? []}
-            total={tasksQuery.data?.total ?? 0}
-            isLoading={tasksQuery.isPending}
-            error={tasksQuery.error}
-            onRetry={() => tasksQuery.refetch()}
-            filtered={Boolean(filters.status || filters.priority)}
-            onAssist={setAssistedTask}
-          />
-        </section>
+        <div className="grid">
+          <section className="stack">
+            <TaskForm />
+            <TaskFilterBar filters={filters} onChange={setFilters} />
+            <TaskList
+              tasks={tasksQuery.data?.items ?? []}
+              total={tasksQuery.data?.total ?? 0}
+              isLoading={tasksQuery.isPending}
+              error={tasksQuery.error}
+              onRetry={() => tasksQuery.refetch()}
+              filtered={Boolean(filters.status || filters.priority)}
+              onAssist={setAssistedTask}
+            />
+          </section>
 
-        <ChatPanel onTaskCreated={() => invalidateTasks()} />
-      </div>
+          <ChatPanel onTaskCreated={() => invalidateTasks()} />
+        </div>
 
-      {assistedTask && (
-        <TaskAssistantPanel task={assistedTask} onClose={() => setAssistedTask(null)} />
-      )}
-    </main>
+        {assistedTask && (
+          <TaskAssistantPanel task={assistedTask} onClose={() => setAssistedTask(null)} />
+        )}
+      </main>
+    </>
   )
 }
