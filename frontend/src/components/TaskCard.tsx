@@ -1,0 +1,111 @@
+import { useEffect, useRef, useState } from 'react'
+import { departmentColor } from '../departments'
+import { formatDate, PRIORITY_LABELS, STATUS_LABELS } from '../labels'
+import type { Task, TaskStatus } from '../types'
+
+interface TaskCardProps {
+  task: Task
+  deleting: boolean
+  onAssist: (task: Task) => void
+  onMove: (task: Task, status: TaskStatus) => void
+  onDelete: (task: Task) => void
+}
+
+const STATUSES = Object.keys(STATUS_LABELS) as TaskStatus[]
+
+/** Kanban card: priority, title, description, department and an actions menu. */
+export default function TaskCard({ task, deleting, onAssist, onMove, onDelete }: TaskCardProps) {
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [confirming, setConfirming] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  // Close the menu on a click outside it or on Esc.
+  useEffect(() => {
+    if (!menuOpen) return
+    function onPointerDown(event: PointerEvent) {
+      if (!menuRef.current?.contains(event.target as Node)) setMenuOpen(false)
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [menuOpen])
+
+  function choose(action: () => void) {
+    setMenuOpen(false)
+    action()
+  }
+
+  return (
+    <article className={`board-card${task.status === 'completed' ? ' completed' : ''}`}>
+      <div className="row between">
+        <span className={`badge priority-${task.priority}`}>{PRIORITY_LABELS[task.priority]}</span>
+
+        <div className="card-menu" ref={menuRef}>
+          <button
+            className="ghost icon-button"
+            aria-label={`Ações da tarefa ${task.title}`}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            ⋯
+          </button>
+          {menuOpen && (
+            <div className="menu" role="menu">
+              <button role="menuitem" onClick={() => choose(() => onAssist(task))}>
+                ✨ Ajuda da IA
+              </button>
+              <span className="menu-label">Mover para</span>
+              {STATUSES.filter((status) => status !== task.status).map((status) => (
+                <button
+                  key={status}
+                  role="menuitem"
+                  onClick={() => choose(() => onMove(task, status))}
+                >
+                  <span className={`dot status-dot-${status}`} /> {STATUS_LABELS[status]}
+                </button>
+              ))}
+              <hr />
+              <button
+                role="menuitem"
+                className="menu-danger"
+                onClick={() => choose(() => setConfirming(true))}
+              >
+                Excluir
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <h3 className="card-title">{task.title}</h3>
+      {task.description && <p className="card-description">{task.description}</p>}
+
+      <div className="card-footer">
+        <span className="card-department">
+          <span className="dot" style={{ background: departmentColor(task.department) }} />
+          {task.department}
+        </span>
+        <span>{formatDate(task.created_at)}</span>
+      </div>
+
+      {confirming && (
+        <div className="row wrap confirm-delete" role="group">
+          <span className="small grow">Excluir esta tarefa?</span>
+          <button className="ghost small" disabled={deleting} onClick={() => setConfirming(false)}>
+            Cancelar
+          </button>
+          <button className="danger small" disabled={deleting} onClick={() => onDelete(task)}>
+            {deleting ? 'Excluindo...' : 'Excluir'}
+          </button>
+        </div>
+      )}
+    </article>
+  )
+}

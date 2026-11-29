@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import ChatPanel from '../components/ChatPanel'
 import Sidebar from '../components/Sidebar'
 import TaskAssistantPanel from '../components/TaskAssistantPanel'
+import TaskBoard from '../components/TaskBoard'
 import TaskForm from '../components/TaskForm'
 import TaskList from '../components/TaskList'
 import Topbar from '../components/Topbar'
@@ -12,6 +13,26 @@ import type { Task, TaskPriority } from '../types'
 
 interface TasksPageProps {
   onLogout: () => void
+}
+
+type View = 'board' | 'list'
+const VIEW_KEY = 'tasks-view'
+
+// The chosen view is a per-browser convenience; storage may be unavailable.
+function loadView(): View {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'board'
+  } catch {
+    return 'board'
+  }
+}
+
+function saveView(view: View) {
+  try {
+    localStorage.setItem(VIEW_KEY, view)
+  } catch {
+    // ignore
+  }
 }
 
 /**
@@ -30,6 +51,7 @@ export default function TasksPage({ onLogout }: TasksPageProps) {
   const [showForm, setShowForm] = useState(false)
   const [chatOpen, setChatOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [view, setView] = useState<View>(loadView)
 
   const tasksQuery = useTasks({ priority })
   const invalidateTasks = useInvalidateTasks()
@@ -46,6 +68,11 @@ export default function TasksPage({ onLogout }: TasksPageProps) {
   }, [allTasks, department, search])
 
   const filtered = Boolean(priority || department || search.trim())
+
+  function changeView(next: View) {
+    setView(next)
+    saveView(next)
+  }
 
   function clearFilters() {
     setPriority(undefined)
@@ -85,6 +112,11 @@ export default function TasksPage({ onLogout }: TasksPageProps) {
               </p>
             </div>
             <div className="row wrap">
+              {filtered && (
+                <button className="ghost small" onClick={clearFilters}>
+                  Limpar filtros
+                </button>
+              )}
               <select
                 className="small"
                 aria-label="Filtrar por prioridade"
@@ -98,20 +130,47 @@ export default function TasksPage({ onLogout }: TasksPageProps) {
                   </option>
                 ))}
               </select>
+              <div className="segmented" role="group" aria-label="Visualização">
+                <button
+                  className={view === 'board' ? 'active' : undefined}
+                  aria-pressed={view === 'board'}
+                  onClick={() => changeView('board')}
+                >
+                  ▦ Quadro
+                </button>
+                <button
+                  className={view === 'list' ? 'active' : undefined}
+                  aria-pressed={view === 'list'}
+                  onClick={() => changeView('list')}
+                >
+                  ☰ Lista
+                </button>
+              </div>
             </div>
           </div>
 
-          <TaskList
-            tasks={tasks}
-            total={tasks.length}
-            isLoading={tasksQuery.isPending}
-            error={tasksQuery.error}
-            onRetry={() => tasksQuery.refetch()}
-            filtered={filtered}
-            onAssist={setAssistedTask}
-            onCreate={() => setShowForm(true)}
-            onClearFilters={clearFilters}
-          />
+          {view === 'board' ? (
+            <TaskBoard
+              tasks={tasks}
+              isLoading={tasksQuery.isPending}
+              error={tasksQuery.error}
+              onRetry={() => tasksQuery.refetch()}
+              onAssist={setAssistedTask}
+              onCreate={() => setShowForm(true)}
+            />
+          ) : (
+            <TaskList
+              tasks={tasks}
+              total={tasks.length}
+              isLoading={tasksQuery.isPending}
+              error={tasksQuery.error}
+              onRetry={() => tasksQuery.refetch()}
+              filtered={filtered}
+              onAssist={setAssistedTask}
+              onCreate={() => setShowForm(true)}
+              onClearFilters={clearFilters}
+            />
+          )}
         </main>
       </div>
 
