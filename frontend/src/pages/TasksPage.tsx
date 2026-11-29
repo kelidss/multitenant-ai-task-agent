@@ -179,7 +179,6 @@ export default function TasksPage({ onLogout }: TasksPageProps) {
           ) : (
             <TaskList
               tasks={tasks}
-              total={tasks.length}
               isLoading={tasksQuery.isPending}
               error={tasksQuery.error}
               onRetry={() => tasksQuery.refetch()}

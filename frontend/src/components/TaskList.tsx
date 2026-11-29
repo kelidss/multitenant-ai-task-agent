@@ -1,14 +1,15 @@
-import { Bot, ClipboardList, SearchX, TriangleAlert } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { Bot, ClipboardList, SearchX, Trash2, TriangleAlert } from 'lucide-react'
+import { useState } from 'react'
+import { departmentColor } from '../departments'
 import { useDeleteTask, useUpdateTask } from '../hooks/useTasks'
 import { useToast } from '../hooks/useToast'
 import { errorMessage, formatDate, STATUS_LABELS } from '../labels'
 import type { Task, TaskStatus } from '../types'
 import PriorityTag from './PriorityTag'
+import StatusIcon from './StatusIcon'
 
 interface TaskListProps {
   tasks: Task[]
-  total: number
   isLoading: boolean
   error: Error | null
   onRetry: () => void
@@ -17,27 +18,25 @@ interface TaskListProps {
   onAssist: (task: Task) => void
   onCreate: () => void
   onClearFilters: () => void
-  /** Rendered between the title and the list (the filters). */
-  toolbar?: ReactNode
 }
 
-/** The user's tasks, with loading / error / empty states and actions. */
+/** The tasks as a compact table, with loading / error / empty states. */
 export default function TaskList({
   tasks,
-  total,
   isLoading,
   error,
   onRetry,
   filtered,
   onOpen,
   onAssist,
-onCreate,
+  onCreate,
   onClearFilters,
-  toolbar,
 }: TaskListProps) {
   const updateTask = useUpdateTask()
   const deleteTask = useDeleteTask()
   const toast = useToast()
+  // Row waiting for the delete confirmation (shown inside the row).
+  const [confirmingId, setConfirmingId] = useState<string | null>(null)
 
   function handleStatusChange(task: Task, status: TaskStatus) {
     updateTask.mutate(
@@ -49,9 +48,6 @@ onCreate,
     )
   }
 
-  // Task waiting for the delete confirmation (shown inside its own card).
-  const [confirmingId, setConfirmingId] = useState<string | null>(null)
-
   function handleDelete(task: Task) {
     deleteTask.mutate(task.id, {
       onSuccess: () => toast.success(`Tarefa "${task.title}" excluída.`),
@@ -60,126 +56,152 @@ onCreate,
     })
   }
 
-  return (
-    <section className="card stack">
-      <div className="row between">
-        <h2>
-          Tarefas <span className="count">{total}</span>
-        </h2>
+  if (error) {
+    return (
+      <div className="empty-state card" role="alert">
+        <span className="empty-icon" aria-hidden="true">
+          <TriangleAlert size={22} />
+        </span>
+        <strong>Não foi possível carregar as tarefas</strong>
+        <p className="muted small">{errorMessage(error)}</p>
+        <button onClick={onRetry}>Tentar novamente</button>
       </div>
-      {toolbar}
+    )
+  }
 
-      {isLoading ? (
-        <ul className="task-list" aria-busy="true" aria-label="Carregando tarefas">
-          {[0, 1, 2].map((index) => (
-            <li key={index} className="task skeleton-task">
-              <span className="skeleton" style={{ width: '55%' }} />
-              <span className="skeleton" style={{ width: '80%' }} />
-              <span className="skeleton" style={{ width: '30%' }} />
-            </li>
-          ))}
-        </ul>
-      ) : error ? (
-        <div className="empty-state" role="alert">
-          <span className="empty-icon" aria-hidden="true">
-            <TriangleAlert size={22} />
-          </span>
-          <strong>Não foi possível carregar as tarefas</strong>
-          <p className="muted small">{errorMessage(error)}</p>
-          <button onClick={onRetry}>Tentar novamente</button>
-        </div>
-      ) : tasks.length === 0 ? (
-        filtered ? (
-          <div className="empty-state">
-            <span className="empty-icon" aria-hidden="true">
-              <SearchX size={22} />
-            </span>
-            <strong>Nenhuma tarefa com esses filtros</strong>
-            <button className="secondary" onClick={onClearFilters}>
-              Limpar filtros
-            </button>
-          </div>
-        ) : (
-          <div className="empty-state">
-            <span className="empty-icon" aria-hidden="true">
-              <ClipboardList size={22} />
-            </span>
-            <strong>Você ainda não tem tarefas</strong>
-            <p className="muted small">
-              Crie a primeira pelo botão abaixo ou peça ao assistente no chat.
-            </p>
-            <button onClick={onCreate}>+ Nova tarefa</button>
-          </div>
-        )
-      ) : (
-        <ul className="task-list">
-          {tasks.map((task) => (
-            <li key={task.id} className={`task priority-border-${task.priority}`}>
-              <div className="row between wrap">
-                <button
-                  className={`task-title link-button${task.status === 'completed' ? ' done' : ''}`}
-                  onClick={() => onOpen(task)}
-                >
-                  {task.title}
-                </button>
-                <PriorityTag priority={task.priority} />
-              </div>
-              {task.description && <p className="task-description">{task.description}</p>}
-              <div className="row between wrap">
-                <span className="task-meta">
-                  {task.department} · criada em {formatDate(task.created_at)}
+  if (!isLoading && tasks.length === 0) {
+    return filtered ? (
+      <div className="empty-state card">
+        <span className="empty-icon" aria-hidden="true">
+          <SearchX size={22} />
+        </span>
+        <strong>Nenhuma tarefa com esses filtros</strong>
+        <button className="secondary" onClick={onClearFilters}>
+          Limpar filtros
+        </button>
+      </div>
+    ) : (
+      <div className="empty-state card">
+        <span className="empty-icon" aria-hidden="true">
+          <ClipboardList size={22} />
+        </span>
+        <strong>Você ainda não tem tarefas</strong>
+        <p className="muted small">Crie a primeira ou peça ao assistente no chat.</p>
+        <button onClick={onCreate}>Adicionar tarefa</button>
+      </div>
+    )
+  }
+
+  return (
+    <div className="task-table" role="table" aria-label="Tarefas" aria-busy={isLoading}>
+      <div className="task-row task-head" role="row">
+        <span role="columnheader">Tarefa</span>
+        <span role="columnheader">Prioridade</span>
+        <span role="columnheader">Status</span>
+        <span role="columnheader">Criada</span>
+        <span role="columnheader" className="sr-only">
+          Ações
+        </span>
+      </div>
+
+      {isLoading
+        ? [0, 1, 2, 3].map((index) => (
+            <div key={index} className="task-row" role="row" aria-hidden="true">
+              <span className="skeleton" style={{ width: '70%' }} />
+              <span className="skeleton" style={{ width: '60%' }} />
+              <span className="skeleton" style={{ width: '70%' }} />
+              <span className="skeleton" style={{ width: '50%' }} />
+              <span />
+            </div>
+          ))
+        : tasks.map((task) => {
+            const open = task.priority === 'urgent' && task.status !== 'completed'
+            return (
+              <div
+                key={task.id}
+                role="row"
+                className={`task-row${task.status === 'completed' ? ' completed' : ''}${
+                  open ? ' urgent' : ''
+                }`}
+              >
+                <span role="cell" className="task-cell-title">
+                  <StatusIcon status={task.status} />
+                  <span className="task-cell-text">
+                    <button className="link-button task-name" onClick={() => onOpen(task)}>
+                      {task.title}
+                    </button>
+                    <span className="card-department">
+                      <span
+                        className="dot"
+                        style={{ background: departmentColor(task.department) }}
+                      />
+                      {task.department}
+                    </span>
+                  </span>
                 </span>
-                {confirmingId === task.id ? (
-                  <div className="row wrap confirm-delete" role="group">
-                    <span className="small">Excluir esta tarefa?</span>
-                    <button
-                      className="ghost small"
-                      disabled={deleteTask.isPending}
-                      onClick={() => setConfirmingId(null)}
-                    >
-                      Cancelar
-                    </button>
-                    <button
-                      className="danger small"
-                      disabled={deleteTask.isPending}
-                      onClick={() => handleDelete(task)}
-                    >
-                      {deleteTask.isPending ? 'Excluindo...' : 'Sim, excluir'}
-                    </button>
-                  </div>
-                ) : (
-                  <div className="row wrap">
-                    <select
-                      className="small"
-                      aria-label={`Status de ${task.title}`}
-                      value={task.status}
-                      disabled={updateTask.isPending}
-                      onChange={(e) =>
-                        handleStatusChange(task, e.target.value as TaskStatus)
-                      }
-                    >
-                      {Object.entries(STATUS_LABELS).map(([value, label]) => (
-                        <option key={value} value={value}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                    <button className="secondary small" onClick={() => onAssist(task)}>
-                      <Bot size={15} /> Analisar com IA
-                    </button>
-                    <button
-                      className="danger-ghost small"
-                      onClick={() => setConfirmingId(task.id)}
-                    >
-                      Excluir
-                    </button>
-                  </div>
-                )}
+                <span role="cell">
+                  <PriorityTag priority={task.priority} />
+                </span>
+                <span role="cell">
+                  <select
+                    className="small"
+                    aria-label={`Status de ${task.title}`}
+                    value={task.status}
+                    onChange={(e) => handleStatusChange(task, e.target.value as TaskStatus)}
+                  >
+                    {Object.entries(STATUS_LABELS).map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </span>
+                <span role="cell" className="muted small">
+                  {formatDate(task.created_at)}
+                </span>
+                <span role="cell" className="task-actions">
+                  {confirmingId === task.id ? (
+                    <span className="row confirm-delete">
+                      <span className="small">Excluir?</span>
+                      <button
+                        className="ghost small"
+                        disabled={deleteTask.isPending}
+                        onClick={() => setConfirmingId(null)}
+                      >
+                        Não
+                      </button>
+                      <button
+                        className="danger small"
+                        disabled={deleteTask.isPending}
+                        onClick={() => handleDelete(task)}
+                      >
+                        Sim
+                      </button>
+                    </span>
+                  ) : (
+                    <>
+                      <button
+                        className="ghost icon-button"
+                        aria-label={`Analisar ${task.title} com IA`}
+                        title="Analisar com IA"
+                        onClick={() => onAssist(task)}
+                      >
+                        <Bot size={16} />
+                      </button>
+                      <button
+                        className="ghost icon-button delete-button"
+                        aria-label={`Excluir ${task.title}`}
+                        title="Excluir"
+                        onClick={() => setConfirmingId(task.id)}
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </>
+                  )}
+                </span>
               </div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+            )
+          })}
+    </div>
   )
 }
