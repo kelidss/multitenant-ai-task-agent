@@ -106,14 +106,7 @@ export default function ChatPanel({ open, onClose, onTaskCreated }: ChatPanelPro
         aria-hidden={!open}
         inert={!open}
       >
-        <header className="chat-header row between">
-          <div className="row">
-            <AiMark size="md" />
-            <div>
-              <h2>Assistente IA</h2>
-              <p className="muted small">Cria e consulta suas tarefas</p>
-            </div>
-          </div>
+        <header className="chat-header">
           <div className="row">
             {messages.length > 0 && (
               <button
