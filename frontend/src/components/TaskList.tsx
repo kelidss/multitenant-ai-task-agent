@@ -13,6 +13,7 @@ interface TaskListProps {
   error: Error | null
   onRetry: () => void
   filtered: boolean
+  onOpen: (task: Task) => void
   onAssist: (task: Task) => void
   onCreate: () => void
   onClearFilters: () => void
@@ -28,8 +29,9 @@ export default function TaskList({
   error,
   onRetry,
   filtered,
+  onOpen,
   onAssist,
-  onCreate,
+onCreate,
   onClearFilters,
   toolbar,
 }: TaskListProps) {
@@ -114,11 +116,12 @@ export default function TaskList({
           {tasks.map((task) => (
             <li key={task.id} className={`task priority-border-${task.priority}`}>
               <div className="row between wrap">
-                <span
-                  className={`task-title${task.status === 'completed' ? ' done' : ''}`}
+                <button
+                  className={`task-title link-button${task.status === 'completed' ? ' done' : ''}`}
+                  onClick={() => onOpen(task)}
                 >
                   {task.title}
-                </span>
+                </button>
                 <PriorityTag priority={task.priority} />
               </div>
               {task.description && <p className="task-description">{task.description}</p>}

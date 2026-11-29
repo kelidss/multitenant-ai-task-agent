@@ -37,6 +37,19 @@ export function formatDate(iso: string): string {
   return DATE_FORMAT.format(new Date(iso))
 }
 
+const DATE_TIME_FORMAT = new Intl.DateTimeFormat('pt-BR', {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+})
+
+/** Full date and time, e.g. "28 de nov. de 2026, 14:05". */
+export function formatDateTime(iso: string): string {
+  return DATE_TIME_FORMAT.format(new Date(iso))
+}
+
 /** Friendly message for an error thrown by the API client. */
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {

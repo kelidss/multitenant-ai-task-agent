@@ -12,6 +12,7 @@ interface TaskBoardProps {
   isLoading: boolean
   error: Error | null
   onRetry: () => void
+  onOpen: (task: Task) => void
   onAssist: (task: Task) => void
   onCreate: () => void
 }
@@ -24,8 +25,9 @@ export default function TaskBoard({
   isLoading,
   error,
   onRetry,
+  onOpen,
   onAssist,
-  onCreate,
+onCreate,
 }: TaskBoardProps) {
   const updateTask = useUpdateTask()
   const deleteTask = useDeleteTask()
@@ -125,6 +127,7 @@ export default function TaskBoard({
                     key={task.id}
                     task={task}
                     deleting={deleteTask.isPending && deleteTask.variables === task.id}
+                    onOpen={onOpen}
                     onAssist={onAssist}
                     onMove={move}
                     onDelete={remove}

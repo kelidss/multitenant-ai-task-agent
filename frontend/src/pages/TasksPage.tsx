@@ -1,9 +1,10 @@
 import { List, SquareKanban } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import ChatPanel from '../components/ChatPanel'
 import Sidebar from '../components/Sidebar'
-import TaskAssistantPanel from '../components/TaskAssistantPanel'
+import TaskAssistancePanel from '../components/TaskAssistancePanel'
 import TaskBoard from '../components/TaskBoard'
+import TaskDetailPanel from '../components/TaskDetailPanel'
 import TaskForm from '../components/TaskForm'
 import TaskList from '../components/TaskList'
 import TaskSummary from '../components/TaskSummary'
@@ -18,6 +19,7 @@ interface TasksPageProps {
 }
 
 type View = 'board' | 'list'
+type PanelMode = 'details' | 'assist'
 const VIEW_KEY = 'tasks-view'
 
 // The chosen view is a per-browser convenience; storage may be unavailable.
@@ -49,7 +51,8 @@ export default function TasksPage({ onLogout }: TasksPageProps) {
   const [priority, setPriority] = useState<TaskPriority | undefined>()
   const [department, setDepartment] = useState<string | null>(null)
   const [search, setSearch] = useState('')
-  const [assistedTask, setAssistedTask] = useState<Task | null>(null)
+  // Task open in the side panel: its details or the AI help.
+  const [opened, setOpened] = useState<{ id: string; mode: PanelMode } | null>(null)
   const [showForm, setShowForm] = useState(false)
   const [chatOpen, setChatOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -70,6 +73,16 @@ export default function TasksPage({ onLogout }: TasksPageProps) {
   }, [allTasks, department, search])
 
   const filtered = Boolean(priority || department || search.trim())
+
+  // Looked up in the loaded list, so the panel shows the latest data after a
+  // save. If the task disappears (deleted, filtered out), the panel closes.
+  const openedTask = opened ? allTasks.find((task) => task.id === opened.id) : undefined
+
+  function openTask(task: Task, mode: PanelMode) {
+    setOpened({ id: task.id, mode })
+  }
+
+  const closeTask = useCallback(() => setOpened(null), [])
 
   function changeView(next: View) {
     setView(next)
@@ -159,7 +172,8 @@ export default function TasksPage({ onLogout }: TasksPageProps) {
               isLoading={tasksQuery.isPending}
               error={tasksQuery.error}
               onRetry={() => tasksQuery.refetch()}
-              onAssist={setAssistedTask}
+              onOpen={(task) => openTask(task, 'details')}
+              onAssist={(task) => openTask(task, 'assist')}
               onCreate={() => setShowForm(true)}
             />
           ) : (
@@ -170,7 +184,8 @@ export default function TasksPage({ onLogout }: TasksPageProps) {
               error={tasksQuery.error}
               onRetry={() => tasksQuery.refetch()}
               filtered={filtered}
-              onAssist={setAssistedTask}
+              onOpen={(task) => openTask(task, 'details')}
+              onAssist={(task) => openTask(task, 'assist')}
               onCreate={() => setShowForm(true)}
               onClearFilters={clearFilters}
             />
@@ -188,8 +203,20 @@ export default function TasksPage({ onLogout }: TasksPageProps) {
         <TaskForm onClose={() => setShowForm(false)} defaultDepartment={department ?? ''} />
       )}
 
-      {assistedTask && (
-        <TaskAssistantPanel task={assistedTask} onClose={() => setAssistedTask(null)} />
+      {openedTask && opened?.mode === 'details' && (
+        <TaskDetailPanel
+          key={openedTask.id}
+          task={openedTask}
+          onClose={closeTask}
+          onAssist={() => openTask(openedTask, 'assist')}
+        />
+      )}
+      {openedTask && opened?.mode === 'assist' && (
+        <TaskAssistancePanel
+          task={openedTask}
+          onBack={() => openTask(openedTask, 'details')}
+          onClose={closeTask}
+        />
       )}
     </div>
   )

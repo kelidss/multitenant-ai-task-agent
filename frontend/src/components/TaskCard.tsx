@@ -9,6 +9,7 @@ import PriorityTag from './PriorityTag'
 interface TaskCardProps {
   task: Task
   deleting: boolean
+  onOpen: (task: Task) => void
   onAssist: (task: Task) => void
   onMove: (task: Task, status: TaskStatus) => void
   onDelete: (task: Task) => void
@@ -17,7 +18,14 @@ interface TaskCardProps {
 const STATUSES = Object.keys(STATUS_LABELS) as TaskStatus[]
 
 /** Kanban card: priority, title, description, department and an actions menu. */
-export default function TaskCard({ task, deleting, onAssist, onMove, onDelete }: TaskCardProps) {
+export default function TaskCard({
+  task,
+  deleting,
+  onOpen,
+  onAssist,
+  onMove,
+  onDelete,
+}: TaskCardProps) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [dragging, setDragging] = useState(false)
@@ -99,7 +107,12 @@ export default function TaskCard({ task, deleting, onAssist, onMove, onDelete }:
         </div>
       </div>
 
-      <h3 className="card-title">{task.title}</h3>
+      <h3 className="card-title">
+        {/* Stretched over the whole card: clicking anywhere opens the details. */}
+        <button className="card-open" onClick={() => onOpen(task)}>
+          {task.title}
+        </button>
+      </h3>
       {task.description && <p className="card-description">{task.description}</p>}
 
       <div className="card-footer">
