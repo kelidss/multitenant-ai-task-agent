@@ -1,3 +1,4 @@
+import { Menu, Plus, Search, Sparkles } from 'lucide-react'
 import { useMe } from '../hooks/useMe'
 import { initials } from '../labels'
 
@@ -22,11 +23,11 @@ export default function Topbar({
   return (
     <header className="topbar">
       <button className="ghost icon-button menu-button" aria-label="Abrir menu" onClick={onOpenMenu}>
-        ☰
+        <Menu size={20} />
       </button>
 
       <label className="search">
-        <span aria-hidden="true">⌕</span>
+        <Search size={16} aria-hidden="true" />
         <input
           type="search"
           placeholder="Buscar tarefas..."
@@ -37,11 +38,13 @@ export default function Topbar({
       </label>
 
       <div className="row topbar-actions">
-        <button className="secondary" onClick={onOpenChat}>
-          ✨ <span className="hide-mobile">Assistente IA</span>
+        <button className="secondary with-icon" onClick={onOpenChat}>
+          <Sparkles size={16} aria-hidden="true" />
+          <span className="hide-mobile">Assistente IA</span>
         </button>
-        <button onClick={onAddTask}>
-          + <span className="hide-mobile">Adicionar tarefa</span>
+        <button className="with-icon" onClick={onAddTask}>
+          <Plus size={16} aria-hidden="true" />
+          <span className="hide-mobile">Adicionar tarefa</span>
         </button>
         {user && (
           <span className="avatar" title={user.full_name} aria-hidden="true">

@@ -1,3 +1,4 @@
+import { Sparkles, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTaskAssistance } from '../hooks/useTaskAssistance'
 import { COMPLEXITY_LABELS, errorMessage, PRIORITY_LABELS } from '../labels'
@@ -48,7 +49,7 @@ export default function TaskAssistantPanel({ task, onClose }: TaskAssistantPanel
         <header className="row between modal-header">
           <div className="row">
             <span className="avatar ai" aria-hidden="true">
-              ✨
+              <Sparkles size={16} />
             </span>
             <div>
               <h2>Ajuda da IA</h2>
@@ -56,7 +57,7 @@ export default function TaskAssistantPanel({ task, onClose }: TaskAssistantPanel
             </div>
           </div>
           <button className="ghost small" aria-label="Fechar" onClick={onClose}>
-            ✕
+            <X size={18} />
           </button>
         </header>
 

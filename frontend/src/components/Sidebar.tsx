@@ -1,3 +1,4 @@
+import { LayoutDashboard, LogOut, Sparkles, SquareCheckBig } from 'lucide-react'
 import { departmentColor, sameDepartment, type DepartmentCount } from '../departments'
 import { useMe } from '../hooks/useMe'
 import { initials } from '../labels'
@@ -37,14 +38,14 @@ export default function Sidebar({
       <aside className={`sidebar${open ? ' open' : ''}`}>
         <div className="brand">
           <span className="brand-logo" aria-hidden="true">
-            ✓
+            <SquareCheckBig size={18} />
           </span>
           Tarefas
         </div>
 
         <nav className="sidebar-section" aria-label="Menu">
           <button className="nav-item active" onClick={() => select(null)}>
-            <span aria-hidden="true">▦</span> Minhas tarefas
+            <LayoutDashboard size={18} aria-hidden="true" /> Minhas tarefas
           </button>
           <button
             className="nav-item"
@@ -53,7 +54,7 @@ export default function Sidebar({
               onClose()
             }}
           >
-            <span aria-hidden="true">✨</span> Assistente IA
+            <Sparkles size={18} aria-hidden="true" /> Assistente IA
           </button>
         </nav>
 
@@ -100,8 +101,8 @@ export default function Sidebar({
               </span>
             </div>
           )}
-          <button className="secondary small" onClick={onLogout}>
-            Sair
+          <button className="secondary small with-icon" onClick={onLogout}>
+            <LogOut size={15} aria-hidden="true" /> Sair
           </button>
         </div>
       </aside>

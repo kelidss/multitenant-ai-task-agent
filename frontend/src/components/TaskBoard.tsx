@@ -1,8 +1,10 @@
+import { Plus, TriangleAlert } from 'lucide-react'
 import { useState, type DragEvent } from 'react'
 import { useDeleteTask, useUpdateTask } from '../hooks/useTasks'
 import { useToast } from '../hooks/useToast'
 import { errorMessage, STATUS_LABELS } from '../labels'
 import type { Task, TaskStatus } from '../types'
+import StatusIcon from './StatusIcon'
 import TaskCard from './TaskCard'
 
 interface TaskBoardProps {
@@ -60,7 +62,7 @@ export default function TaskBoard({
     return (
       <div className="empty-state card" role="alert">
         <span className="empty-icon" aria-hidden="true">
-          ⚠️
+          <TriangleAlert size={22} />
         </span>
         <strong>Não foi possível carregar as tarefas</strong>
         <p className="muted small">{errorMessage(error)}</p>
@@ -92,15 +94,16 @@ export default function TaskBoard({
             onDrop={(event) => handleDrop(event, status)}
           >
             <header className="column-header">
+              <StatusIcon status={status} />
               <span className="column-title">{STATUS_LABELS[status]}</span>
-              <span className="count">{isLoading ? '–' : columnTasks.length}</span>
+              <span className="column-count">{isLoading ? '–' : columnTasks.length}</span>
               {status === 'pending' && (
                 <button
                   className="ghost icon-button column-add"
                   aria-label="Adicionar tarefa"
                   onClick={onCreate}
                 >
-                  +
+                  <Plus size={16} />
                 </button>
               )}
             </header>

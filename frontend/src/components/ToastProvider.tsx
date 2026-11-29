@@ -1,3 +1,4 @@
+import { CircleAlert, CircleCheck, X } from 'lucide-react'
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ToastContext, type ToastApi, type ToastKind } from '../hooks/useToast'
 
@@ -41,14 +42,16 @@ export default function ToastProvider({ children }: { children: ReactNode }) {
       <div className="toasts" role="status" aria-live="polite">
         {toasts.map((toast) => (
           <div key={toast.id} className={`toast ${toast.kind}`}>
-            <span aria-hidden="true">{toast.kind === 'success' ? '✓' : '!'}</span>
+            <span className="toast-icon" aria-hidden="true">
+              {toast.kind === 'success' ? <CircleCheck size={18} /> : <CircleAlert size={18} />}
+            </span>
             <span className="grow">{toast.message}</span>
             <button
               className="ghost small"
               aria-label="Fechar aviso"
               onClick={() => dismiss(toast.id)}
             >
-              ×
+              <X size={16} />
             </button>
           </div>
         ))}

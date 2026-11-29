@@ -1,3 +1,4 @@
+import { SquareCheckBig } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { login } from '../api/auth'
 import { ApiError } from '../api/client'
@@ -35,7 +36,7 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
       <div className="login-box stack">
         <div className="brand login-brand">
           <span className="brand-logo" aria-hidden="true">
-            ✓
+            <SquareCheckBig size={18} />
           </span>
           Tarefas
         </div>

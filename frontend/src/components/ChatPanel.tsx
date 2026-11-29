@@ -1,4 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
+import { CircleCheck, Sparkles, X } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { sendChatMessage } from '../api/chat'
 import { useToast } from '../hooks/useToast'
@@ -106,7 +107,7 @@ export default function ChatPanel({ open, onClose, onTaskCreated }: ChatPanelPro
         <header className="chat-header row between">
           <div className="row">
             <span className="avatar ai" aria-hidden="true">
-              ✨
+              <Sparkles size={16} />
             </span>
             <div>
               <h2>Assistente IA</h2>
@@ -124,7 +125,7 @@ export default function ChatPanel({ open, onClose, onTaskCreated }: ChatPanelPro
               </button>
             )}
             <button className="ghost small" aria-label="Fechar assistente" onClick={onClose}>
-              ✕
+              <X size={18} />
             </button>
           </div>
         </header>
@@ -160,7 +161,9 @@ export default function ChatPanel({ open, onClose, onTaskCreated }: ChatPanelPro
               )}
               {message.createdTask && (
                 <div className="created-task">
-                  <span className="small">✓ Tarefa criada</span>
+                  <span className="small created-label">
+                    <CircleCheck size={14} /> Tarefa criada
+                  </span>
                   <strong>{message.createdTask.title}</strong>
                   <span className="row wrap small">
                     <span className={`badge priority-${message.createdTask.priority}`}>

@@ -1,3 +1,4 @@
+import { ClipboardList, SearchX, Sparkles, TriangleAlert } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useDeleteTask, useUpdateTask } from '../hooks/useTasks'
 import { useToast } from '../hooks/useToast'
@@ -78,7 +79,7 @@ export default function TaskList({
       ) : error ? (
         <div className="empty-state" role="alert">
           <span className="empty-icon" aria-hidden="true">
-            ⚠️
+            <TriangleAlert size={22} />
           </span>
           <strong>Não foi possível carregar as tarefas</strong>
           <p className="muted small">{errorMessage(error)}</p>
@@ -88,7 +89,7 @@ export default function TaskList({
         filtered ? (
           <div className="empty-state">
             <span className="empty-icon" aria-hidden="true">
-              🔍
+              <SearchX size={22} />
             </span>
             <strong>Nenhuma tarefa com esses filtros</strong>
             <button className="secondary" onClick={onClearFilters}>
@@ -98,7 +99,7 @@ export default function TaskList({
         ) : (
           <div className="empty-state">
             <span className="empty-icon" aria-hidden="true">
-              📋
+              <ClipboardList size={22} />
             </span>
             <strong>Você ainda não tem tarefas</strong>
             <p className="muted small">
@@ -162,7 +163,7 @@ export default function TaskList({
                       ))}
                     </select>
                     <button className="secondary small" onClick={() => onAssist(task)}>
-                      ✨ Ajuda da IA
+                      <Sparkles size={15} /> Ajuda da IA
                     </button>
                     <button
                       className="danger-ghost small"

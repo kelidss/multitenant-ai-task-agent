@@ -1,3 +1,4 @@
+import { List, SquareKanban } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import ChatPanel from '../components/ChatPanel'
 import Sidebar from '../components/Sidebar'
@@ -136,14 +137,14 @@ export default function TasksPage({ onLogout }: TasksPageProps) {
                   aria-pressed={view === 'board'}
                   onClick={() => changeView('board')}
                 >
-                  ▦ Quadro
+                  <SquareKanban size={15} aria-hidden="true" /> Quadro
                 </button>
                 <button
                   className={view === 'list' ? 'active' : undefined}
                   aria-pressed={view === 'list'}
                   onClick={() => changeView('list')}
                 >
-                  ☰ Lista
+                  <List size={15} aria-hidden="true" /> Lista
                 </button>
               </div>
             </div>

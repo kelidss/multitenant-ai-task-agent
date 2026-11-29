@@ -1,7 +1,9 @@
+import { Calendar, Ellipsis, Sparkles, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { departmentColor } from '../departments'
 import { formatDate, PRIORITY_LABELS, STATUS_LABELS } from '../labels'
 import type { Task, TaskStatus } from '../types'
+import StatusIcon from './StatusIcon'
 
 interface TaskCardProps {
   task: Task
@@ -66,12 +68,12 @@ export default function TaskCard({ task, deleting, onAssist, onMove, onDelete }:
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((open) => !open)}
           >
-            ⋯
+            <Ellipsis size={16} />
           </button>
           {menuOpen && (
             <div className="menu" role="menu">
               <button role="menuitem" onClick={() => choose(() => onAssist(task))}>
-                ✨ Ajuda da IA
+                <Sparkles size={15} /> Ajuda da IA
               </button>
               <span className="menu-label">Mover para</span>
               {STATUSES.filter((status) => status !== task.status).map((status) => (
@@ -80,7 +82,7 @@ export default function TaskCard({ task, deleting, onAssist, onMove, onDelete }:
                   role="menuitem"
                   onClick={() => choose(() => onMove(task, status))}
                 >
-                  <span className={`dot status-dot-${status}`} /> {STATUS_LABELS[status]}
+                  <StatusIcon status={status} /> {STATUS_LABELS[status]}
                 </button>
               ))}
               <hr />
@@ -89,7 +91,7 @@ export default function TaskCard({ task, deleting, onAssist, onMove, onDelete }:
                 className="menu-danger"
                 onClick={() => choose(() => setConfirming(true))}
               >
-                Excluir
+                <Trash2 size={15} /> Excluir
               </button>
             </div>
           )}
@@ -104,7 +106,10 @@ export default function TaskCard({ task, deleting, onAssist, onMove, onDelete }:
           <span className="dot" style={{ background: departmentColor(task.department) }} />
           {task.department}
         </span>
-        <span>{formatDate(task.created_at)}</span>
+        <span className="card-date">
+          <Calendar size={13} aria-hidden="true" />
+          {formatDate(task.created_at)}
+        </span>
       </div>
 
       {confirming && (
