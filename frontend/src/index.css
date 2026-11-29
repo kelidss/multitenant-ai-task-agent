@@ -579,6 +579,9 @@ button.small { padding: 0.35rem 0.7rem; font-size: 0.85rem; }
 .board-card .confirm-delete { position: relative; z-index: 1; }
 .link-button { all: unset; cursor: pointer; }
 .link-button:hover { text-decoration: underline; }
+/* Keep the global button:hover background off these text-like buttons. */
+button.card-open:hover,
+button.link-button:hover { background: none; color: inherit; }
 .link-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 
 /* Side panel (task details and AI help) */
