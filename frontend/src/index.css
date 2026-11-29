@@ -989,22 +989,22 @@ button.link-button:hover { background: none; color: inherit; }
   font-size: 0.78rem;
 }
 
-/* AI symbol: white robot on a purple tile, same everywhere */
-.ai-mark {
-  display: inline-grid;
-  place-items: center;
-  flex-shrink: 0;
-  background: var(--accent);
-  color: #fff;
+/* AI symbol: robot line icon, same size and color as the other icons */
+.ai-mark { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+/* Large version (chat welcome): icon in a neutral circle, like the empty states. */
+.ai-mark-lg {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
 }
-.ai-mark-xs { width: 1.4rem; height: 1.4rem; border-radius: 7px; }
-.ai-mark-sm { width: 1.75rem; height: 1.75rem; border-radius: 8px; }
-.ai-mark-md { width: 2.25rem; height: 2.25rem; border-radius: 10px; }
-.ai-mark-lg { width: 3.25rem; height: 3.25rem; border-radius: 14px; }
+.message .ai-mark { width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--border); color: var(--text-muted); }
 .ai-thinking { display: inline-flex; animation: ai-pulse 1.4s ease-in-out infinite; }
 @keyframes ai-pulse { 50% { opacity: 0.45; transform: scale(0.92); } }
 @media (prefers-reduced-motion: reduce) { .ai-thinking { animation: none; } }
-.toast.ai { border-left-color: var(--accent); }
+.toast.ai .toast-icon { color: var(--success); }
 .chat-welcome > div { display: flex; flex-direction: column; gap: 0.25rem; }
 kbd {
   display: inline-grid;
