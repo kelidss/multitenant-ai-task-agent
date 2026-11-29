@@ -1,4 +1,4 @@
-/* Design tokens. The dark theme follows the OS/browser setting. */
+/* Design tokens (light theme only). */
 :root {
   color-scheme: light;
   --bg: #f5f4fb;
@@ -42,37 +42,6 @@
   -webkit-font-smoothing: antialiased;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --bg: #12111a;
-    --surface: #1b1a26;
-    --surface-2: #232230;
-    --border: #2e2c3e;
-    --border-strong: #3d3a52;
-    --text: #ecebf3;
-    --text-muted: #9d9ab2;
-    --accent: #8f82f5;
-    --accent-hover: #a397ff;
-    --accent-soft: #2a2550;
-    --danger: #f0525e;
-    --danger-hover: #ff6b76;
-    --danger-soft: #3a1c22;
-    --success: #4ade80;
-    --success-soft: #16301f;
-    --shadow: 0 1px 2px rgb(0 0 0 / 0.3);
-    --shadow-lg: 0 16px 40px rgb(0 0 0 / 0.5);
-
-    --low-bg: #16301f;
-    --low-fg: #6ee7a0;
-    --medium-bg: #172a4a;
-    --medium-fg: #8ab4ff;
-    --high-bg: #3a2a12;
-    --high-fg: #fbbf5c;
-    --urgent-bg: #3a1c22;
-    --urgent-fg: #ff8a93;
-  }
-}
 
 /* Base */
 * { box-sizing: border-box; }
